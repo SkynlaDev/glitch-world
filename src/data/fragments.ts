@@ -13,7 +13,7 @@ export interface FragDef {
 
 export const FRAG: Record<FragId, FragDef> = {
   echo: { id: 'echo', n: 'Écho', code: 'echo()', fam: 'mod', col: '#29f0ff', r: 0,
-    d: "L'onde se répète 0,4 s plus tard au même endroit." },
+    d: "L'onde se répète 0,4 s plus tard au même endroit, à 50 % de dégâts. Chaque Écho de plus s'estompe encore de moitié." },
   scission: { id: 'scission', n: 'Scission', code: 'split(3)', fam: 'mod', col: '#29f0ff', r: 2,
     d: "L'onde devient 3 ondes deux fois plus petites, en triangle autour de toi. Elles grandissent avec ta portée." },
   inversion: { id: 'inversion', n: 'Inversion', code: 'invert()', fam: 'mod', col: '#29f0ff', r: 0,

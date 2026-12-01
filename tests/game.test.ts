@@ -244,6 +244,21 @@ describe('fragments de code', () => {
     castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(G.later.length).toBe(1);
   });
+  it("Écho s'estompe : chaque répétition fait la moitié de la précédente", () => {
+    G.en.length = 0; G.later.length = 0;
+    G.slots = ['echo', 'echo', 'echo', 'echo', null];
+    const z = spawn('zombie', false, 0.2, 0);
+    z.hp = z.max = 1e6;
+    buildGrid();
+    const crit = G.main.crit; G.main.crit = -1;
+    const hits: number[] = [];
+    let last = z.hp;
+    const rec = () => { hits.push(Math.round(last - z.hp)); last = z.hp };
+    castChain(G.main, 0, 0, 2.5, 16, {}); rec();
+    for (const l of G.later.splice(0)) { l.fn(); rec() }
+    G.main.crit = crit;
+    expect(hits).toEqual([16, 8, 4, 2, 1]);
+  });
   it('Scission : 3 ondes de demi-taille en triangle autour du joueur, sans dépasser la portée', () => {
     const ps = splitPulses(3, 4, 2.5, 1, 0);
     expect(ps.length).toBe(3);

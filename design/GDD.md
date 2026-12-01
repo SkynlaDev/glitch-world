@@ -72,7 +72,7 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 
 | Fragment | Code | Rareté | Effet |
 |---|---|---|---|
-| Écho | `echo()` | Commun | L'onde se répète 0,4 s plus tard (4 max) |
+| Écho | `echo()` | Commun | L'onde se répète 0,4 s plus tard (4 max), chaque écho à 50 % du précédent (100 → 50 → 25 → 12 → 6 %) |
 | Scission | `split(3)` | Rare | L'onde devient 3 ondes de **50 % de la taille** de l'onde de base, dont les centres forment un triangle autour de Steven (pointe dans la direction où il regarde), à 0,5 × le rayon. Chaque onde passe par Steven et aucune ne dépasse la portée d'origine ; elles se recoupent deux à deux. Dégâts inchangés. Ce n'est pas un ×3 immédiat : tout est proportionnel au rayon, donc les bonus de portée (cartes, Perche, Gonflette) agrandissent les ondes et leurs chevauchements. 2 scissions = chaque onde se redivise (tourné de 60°) : 9 ondes de 25 % |
 | Inversion | `invert()` | Commun | Aspire au lieu de repousser |
 | Surcharge | `overclock()` | Peu commun | Dégâts ×1,6 ; cadence −25 % par Surcharge présente |

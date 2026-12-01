@@ -9,7 +9,7 @@ import { hit, near } from './world';
 export interface WaveSpec {
   /** Multiplicateur de dégâts (Surcharge). */
   mult: number;
-  /** Nombre de répétitions 0,4 s plus tard (Écho), plafonné à 4. */
+  /** Nombre de répétitions 0,4 s plus tard (Écho), plafonné à 4 ; chacune fait ECHO.fade × la précédente. */
   echo: number;
   /** Niveaux de division en 3 (Scission), plafonné à 2 : 1 → 3 ondes, 2 → 9 ondes. */
   split: number;
@@ -67,7 +67,9 @@ export function specAt(slots: readonly (FragId | null)[], parent?: Elem): WaveSp
   return s;
 }
 
-const ECHO_DT = 0.4;
+/** Écho : répétition toutes les dt s, chaque écho fait fade × les dégâts du précédent (100 → 50 → 25 → 12 → 6 %).
+ *  Un Écho vaut +50 %, mais en cumuler plafonne vers ×2 : un écho s'estompe. */
+export const ECHO = { dt: 0.4, fade: 0.5 };
 
 interface Pulse { x: number; y: number; r: number }
 
@@ -115,14 +117,14 @@ export function castChain(w: Weapon, x: number, y: number, R0: number, dmg: numb
   };
   const fire = (echo: number) => {
     let n = 0;
-    for (const p of pulses) n += pulse(w, p, dm, s, ev, echo ? '#a9a4bc' : '#d6d2e2');
+    for (const p of pulses) n += pulse(w, p, dm * ECHO.fade ** echo, s, ev, echo ? '#a9a4bc' : '#d6d2e2');
     if (o.main && echo === 0) {
       slamFeel(x, y, R0, n, s.style ?? G.wstyle);
       if (n >= TRIGS.combo) fireTrigger('combo', x, y);
     } else hooks.sfx('glitch', n);
   };
   fire(0);
-  for (let e = 1; e <= s.echo; e++) G.later.push({ t: ECHO_DT * e, fn: () => fire(e) });
+  for (let e = 1; e <= s.echo; e++) G.later.push({ t: ECHO.dt * e, fn: () => fire(e) });
 }
 
 /**
@@ -208,7 +210,7 @@ export function describeChain(slots: readonly (FragId | null)[], label = 'Onde',
   if (s.burn) bits.push((s.burn > 1 ? `enflammée ×${s.burn}` : 'enflammée') + h);
   if (s.shock) bits.push((s.shock > 1 ? `électrifiée (${s.shock} arcs)` : 'électrifiée') + h);
   if (s.chill) bits.push((s.chill > 1 ? `glacée ×${s.chill}` : 'glacée') + h);
-  if (s.echo) bits.push(`répétée ${s.echo} fois`);
+  if (s.echo) bits.push(`répétée ${s.echo} fois en s'estompant`);
   return `${label} : ${bits.length ? bits.join(', ') : 'normale'}.`;
 }
 /** Résumé de toutes les chaînes : la frappe, puis chaque déclencheur. */
