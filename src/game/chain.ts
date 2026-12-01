@@ -46,12 +46,10 @@ const ECHO_DT = 0.4;
 
 interface Pulse { x: number; y: number; r: number }
 
-/** Scission : chaque niveau remplace une onde par 3 ronds disposés en triangle autour de son centre
- *  (la pointe devant le joueur). Les ronds se touchent sans se chevaucher et leur bord extérieur tombe
- *  pile sur le rayon d'origine : c'est toujours du corps à corps, et chaque zombie ne prend qu'un coup.
- *  Centre à d = 1 / (1 + sin 60°) du rayon, rayon d·sin 60°. */
-const SIN60 = Math.sqrt(3) / 2;
-export const SPLIT = { dmg: 1, off: 1 / (1 + SIN60), r: SIN60 / (1 + SIN60) };
+/** Scission : chaque niveau remplace une onde par 3 cercles de MÊME taille, dont les centres forment un triangle
+ *  autour du sien (pointe devant le joueur), à 0,5 × son rayon. Les cercles se recoupent : près de Steven,
+ *  un zombie prend les 3 coups, et la portée monte à 1,5 × le rayon. Plus fort que l'onde de départ, sans malus. */
+export const SPLIT = { dmg: 1, off: 0.5, r: 1 };
 export function splitPulses(x: number, y: number, r: number, levels: number, a0: number): Pulse[] {
   let ps: Pulse[] = [{ x, y, r }];
   for (let l = 0; l < levels; l++)
