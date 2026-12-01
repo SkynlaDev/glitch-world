@@ -461,7 +461,8 @@ describe('mode test', () => {
     expect(G.hacker).toBe(hk);
     // On s'éloigne beaucoup : il revient à quelques pas.
     G.p.x += 40;
-    update(1 / 60);
+    // Quelques images : un micro-gel (frappe sur 8+ zombies) peut sauter la première.
+    for (let i = 0; i < 6; i++) update(1 / 60);
     expect(Math.hypot(G.hacker!.x - G.p.x, G.hacker!.y - G.p.y)).toBeLessThan(10);
   });
   it('le catalogue pose une copie illimitée ; y reposer un fragment le retire', () => {
