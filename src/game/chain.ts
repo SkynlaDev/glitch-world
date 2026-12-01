@@ -112,7 +112,7 @@ export function castChain(w: Weapon, x: number, y: number, from: number, depth: 
   };
   const fire = (echo: number) => {
     let n = 0;
-    for (const p of pulses) n += pulse(w, p, dm, s, onKill, depth > 0 ? '#ff2e88' : echo ? '#a9a4bc' : '#d6d2e2');
+    for (const p of pulses) n += pulse(w, p, dm, s, onKill, echo ? '#a9a4bc' : '#d6d2e2');
     if (main && echo === 0) slamFeel(x, y, R0, n, s.style ?? G.wstyle);
     else hooks.sfx('glitch', n);
   };
