@@ -44,15 +44,24 @@ export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
 export const MAX_DEPTH = 3;
 const ECHO_DT = 0.4;
 
-interface Pulse { x: number; y: number; r: number; t: number }
+interface Pulse { x: number; y: number; r: number }
 
-/** Scission : chaque niveau fractionne l'onde en 3 vagues concentriques (⅓, ⅔ puis tout le rayon), 0,1 s d'écart.
- *  Tout reste dans la portée de l'onde d'origine : c'est du corps à corps, un zombie collé prend toutes les vagues. */
-export const SPLIT = { dmg: 0.6, dt: 0.1 };
-export function splitPulses(x: number, y: number, r: number, levels: number): Pulse[] {
-  const n = 3 ** levels, dt = SPLIT.dt / Math.max(1, levels);
-  return Array.from({ length: n }, (_, k) => ({ x, y, r: (r * (k + 1)) / n, t: k * dt }));
+/** Scission : chaque niveau remplace une onde par 3 plus petites réparties à 120° autour de son centre
+ *  (la première devant le joueur). Elles restent dans le rayon d'origine : c'est toujours du corps à corps,
+ *  et le centre, où les 3 se recouvrent, frappe le plus fort. */
+export const SPLIT = { dmg: 0.7, off: 0.45, r: 0.55 };
+export function splitPulses(x: number, y: number, r: number, levels: number, a0: number): Pulse[] {
+  let ps: Pulse[] = [{ x, y, r }];
+  for (let l = 0; l < levels; l++)
+    ps = ps.flatMap((p) => [0, 1, 2].map((k) => {
+      const a = a0 + l * (TAU / 6) + (k * TAU) / 3;
+      return { x: p.x + Math.cos(a) * p.r * SPLIT.off, y: p.y + Math.sin(a) * p.r * SPLIT.off, r: p.r * SPLIT.r };
+    }));
+  return ps;
 }
+
+/** Angle du regard de Steven (8 directions, voir dirIndex). */
+const faceAngle = () => ((2 - G.p.dir) * Math.PI) / 4;
 
 /**
  * Lance l'attaque de l'arme à partir du fragment `from`.
@@ -60,7 +69,7 @@ export function splitPulses(x: number, y: number, r: number, levels: number): Pu
  */
 export function castChain(w: Weapon, x: number, y: number, from: number, depth: number, R0: number, dmg: number, main: boolean) {
   const s = compile(G.slots, from);
-  const pulses = splitPulses(x, y, R0, s.split);
+  const pulses = splitPulses(x, y, R0, s.split, depth === 0 ? faceAngle() : G.t * 2.3);
   const dm = dmg * s.mult * SPLIT.dmg ** s.split;
   const onKill = (kx: number, ky: number) => {
     if (s.payload < 0 || depth >= MAX_DEPTH || G.chainBudget < 1) return;
@@ -68,14 +77,11 @@ export function castChain(w: Weapon, x: number, y: number, from: number, depth: 
     for (let k = 0; k < s.trig; k++)
       G.later.push({ t: 0.08 + 0.12 * k, fn: () => castChain(w, kx, ky, s.payload, depth + 1, Math.max(1.1, R0 * 0.5), dmg * 0.6, false) });
   };
-  const col = (echo: number) => (depth > 0 ? '#ff2e88' : echo ? '#9ff8ff' : '#29f0ff');
   const fire = (echo: number) => {
-    // Première vague tout de suite (gros impact de l'haltère), les suivantes en cascade.
-    const n = pulse(w, pulses[0], dm, s.pull, onKill, col(echo));
+    let n = 0;
+    for (const p of pulses) n += pulse(w, p, dm, s.pull, onKill, depth > 0 ? '#ff2e88' : echo ? '#9ff8ff' : '#29f0ff');
     if (main && echo === 0) slamFeel(x, y, R0, n);
     else hooks.sfx('glitch', n);
-    for (const p of pulses.slice(1))
-      G.later.push({ t: p.t, fn: () => hooks.sfx('glitch', pulse(w, p, dm, s.pull, onKill, col(echo))) });
   };
   fire(0);
   for (let e = 1; e <= s.echo; e++) G.later.push({ t: ECHO_DT * e, fn: () => fire(e) });
@@ -118,7 +124,7 @@ export function describeChain(slots: readonly (FragId | null)[]): string[] {
   for (let depth = 0; depth <= MAX_DEPTH; depth++) {
     const s = compile(slots, from), bits: string[] = [];
     if (s.mult !== 1) bits.push(`dégâts ×${String(Math.round(s.mult * 100) / 100).replace('.', ',')}`);
-    if (s.split) bits.push(s.split === 1 ? 'fractionnée en 3 vagues' : 'fractionnée en 9 vagues');
+    if (s.split) bits.push(s.split === 1 ? 'divisée en 3 autour de toi' : 'divisée en 9 autour de toi');
     if (s.pull) bits.push('aspire les zombies');
     if (s.echo) bits.push(`répétée ${s.echo} fois`);
     out.push(`${label} : ${bits.length ? bits.join(', ') : 'normale'}.`);

@@ -73,7 +73,7 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 | Fragment | Code | Effet |
 |---|---|---|
 | Écho | `echo()` | L'onde se répète 0,4 s plus tard (4 max) |
-| Scission | `split(3)` | Corps à corps : l'onde se fractionne en 3 vagues concentriques (⅓, ⅔ puis tout le rayon, 0,1 s d'écart, dégâts ×0,6 chacune). Rien ne dépasse la portée d'origine ; un zombie collé prend 3 coups (×1,8), un zombie au bord un seul (×0,6). 2 scissions = 9 vagues (×0,36 chacune) |
+| Scission | `split(3)` | Corps à corps : l'onde se divise en 3 ondes simultanées réparties à 120° autour de Steven (la première dans la direction où il regarde), décalées de 0,45 × le rayon, rayon ×0,55, dégâts ×0,7. Rien ne dépasse la portée d'origine ; au centre, les 3 se recouvrent. 2 scissions = 9 ondes (chaque onde se redivise, tournée de 60°) |
 | Inversion | `invert()` | Aspire au lieu de repousser |
 | Surcharge | `overclock()` | Dégâts ×1,6 ; cadence −25 % par Surcharge présente |
 | Sur kill → | `onKill:` | Coupe la chaîne : la suite part en petite onde (rayon ×0,5, dégâts ×0,6) là où un zombie meurt. Profondeur max 3, 30 ondes déclenchées max (recharge 20/s) |

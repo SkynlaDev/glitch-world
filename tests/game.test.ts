@@ -255,26 +255,21 @@ describe('fragments de code', () => {
     expect(G.kills).toBe(1);
     expect(G.later.length).toBe(1);
   });
-  it('Scission reste au corps à corps : vagues concentriques, jamais plus loin que le rayon', () => {
-    for (const lv of [1, 2]) {
-      const ps = splitPulses(3, 4, 2.5, lv);
-      expect(ps.length).toBe(3 ** lv);
-      for (const p of ps) { expect(p.x).toBe(3); expect(p.y).toBe(4); expect(p.r).toBeLessThanOrEqual(2.5) }
-      expect(ps[ps.length - 1].r).toBeCloseTo(2.5);
+  it('Scission reste au corps à corps : 3 ondes à 120° autour du joueur, dans son rayon', () => {
+    const ps = splitPulses(3, 4, 2.5, 1, 0);
+    expect(ps.length).toBe(3);
+    // La première devant (angle 0), les autres à 120° et 240°.
+    expect(ps[0].x).toBeGreaterThan(3); expect(ps[0].y).toBeCloseTo(4);
+    const ang = ps.map((p) => Math.atan2(p.y - 4, p.x - 3));
+    expect(ang[1]).toBeCloseTo((2 * Math.PI) / 3); expect(ang[2]).toBeCloseTo((-2 * Math.PI) / 3);
+    for (const lv of [1, 2]) for (const p of splitPulses(3, 4, 2.5, lv, 1)) {
+      expect(Math.hypot(p.x - 3, p.y - 4) + p.r).toBeLessThanOrEqual(2.5 + 1e-9);
     }
-    // Un zombie collé prend les 3 vagues, un zombie au bord une seule.
-    G.en.length = 0; G.later.length = 0;
-    G.slots[0] = 'scission';
-    spawn('zombie', false, 0.3, 0); spawn('zombie', false, 2.3, 0);
-    const [a, b] = G.en; a.hp = b.hp = 1e6;
-    buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
-    for (let i = 0; i < 30; i++) { for (const lt of G.later) lt.t -= 0.01; G.later.filter((lt) => lt.t <= 0).forEach((lt) => lt.fn()); G.later = G.later.filter((lt) => lt.t > 0) }
-    expect(1e6 - a.hp).toBeGreaterThan(1.5 * (1e6 - b.hp)); // marge pour un critique sur b
+    expect(splitPulses(0, 0, 2.5, 2, 0).length).toBe(9);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
-      'Onde : dégâts ×1,6.', 'Sur kill → petite onde : fractionnée en 3 vagues.',
+      'Onde : dégâts ×1,6.', 'Sur kill → petite onde : divisée en 3 autour de toi.',
     ]);
   });
   it("un porteur lâche un fragment ; il va en réserve, jamais directement dans l'arme", () => {
