@@ -90,7 +90,12 @@ export function draw() {
       dS(sp, x + (Math.random() < 0.5 ? -1 : 1) * k, y, k, false, false);
     } else dS(sp, x, y, k, false, false);
   }
-  for (const c of G.chests) { shadow(X(c.x), Y(c.y), 0.4 * S); dS(SPR.chest, X(c.x), Y(c.y), (S / 16) * 1.4, false, false) }
+  for (const c of G.chests) {
+    shadow(X(c.x), Y(c.y), 0.4 * S);
+    // Cartouche de déclencheur : grosse puce violette qui flotte ; sinon le coffre de babioles.
+    if (c.trig) drawChip(X(c.x), Y(c.y) - 0.5 * S + Math.sin(G.t * 4) * 3, 0.75 * S, '#b45cff');
+    else dS(SPR.chest, X(c.x), Y(c.y), (S / 16) * 1.4, false, false);
+  }
   // Fragments de code au sol : puce « </> » qui flotte, à la couleur de sa rareté.
   for (const f of G.gfr) {
     if (!vis(f.x, f.y)) continue;

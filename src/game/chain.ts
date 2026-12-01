@@ -1,10 +1,11 @@
 import { R, TAU, hyp } from '../core/util';
 import { FRAG_IDS, type FragId } from '../data/fragments';
+import { TRIG, TRIGS, type TrigId } from '../data/triggers';
 import type { WaveStyleId } from '../data/wave-styles';
-import { G, hooks, shake, wCrit, wCritD, type Enemy, type Weapon } from './state';
+import { G, hooks, shake, trigOpen, wCrit, wCritD, wDmg, wZone, type Enemy, type Weapon } from './state';
 import { hit, near } from './world';
 
-/** Ce que produit la lecture d'une chaîne de fragments, de gauche à droite à partir de `from`. */
+/** Ce que produit la lecture d'une chaîne de fragments, de gauche à droite. */
 export interface WaveSpec {
   /** Multiplicateur de dégâts (Surcharge). */
   mult: number;
@@ -14,12 +15,10 @@ export interface WaveSpec {
   split: number;
   /** Aspire au lieu de repousser (Inversion). */
   pull: boolean;
-  /** Index du premier fragment après « Sur kill → » (−1 = pas de déclencheur). */
-  payload: number;
-  /** Nombre d'ondes déclenchées par zombie tué (Boucle devant « Sur kill → »). */
-  trig: number;
-  /** Éléments : nombre de Feu (brûlure) et de Foudre (arcs) actifs ; style = dernier élément lu. */
+  /** Éléments : nombre de Feu (brûlure), de Foudre (arcs) et de Glace actifs ; style = dernier élément lu. */
   burn: number; shock: number; chill: number; style: WaveStyleId | null;
+  /** Éléments reçus de la frappe (chaîne de déclencheur sans élément à elle). */
+  inherited?: boolean;
 }
 
 /** Feu : la brûlure inflige BURN.part × les dégâts de l'onde (× nombre de Feu) sur BURN.dur s, par tics. */
@@ -36,14 +35,12 @@ export const CHILL = { slow: 0.5, slowDur: 2, chance: 0.2, dur: 2, vuln: 1.25, i
 /** Chance de geler pour n fragments Glace. */
 export const freezeChance = (n: number) => 1 - (1 - CHILL.chance) ** n;
 
-export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
-  const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1, burn: 0, shock: 0, chill: 0, style: null };
+export function compile(slots: readonly (FragId | null)[]): WaveSpec {
+  const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, burn: 0, shock: 0, chill: 0, style: null };
   let rep = 1;
-  for (let i = from; i < slots.length; i++) {
-    const f = slots[i];
+  for (const f of slots) {
     if (!f) continue;
     if (f === 'boucle') { rep *= 2; continue }
-    if (f === 'surkill') { s.payload = i + 1; s.trig = Math.min(rep, 4); break }
     for (let k = 0; k < rep; k++) {
       if (f === 'echo') s.echo++;
       else if (f === 'scission') s.split++;
@@ -60,8 +57,16 @@ export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
   return s;
 }
 
-/** Profondeur maximale des réactions en chaîne (un kill qui déclenche une onde qui tue…). */
-export const MAX_DEPTH = 3;
+/** Éléments d'une onde (Feu, Foudre, Glace et le style qui va avec). */
+type Elem = Pick<WaveSpec, 'burn' | 'shock' | 'chill' | 'style'>;
+/** Lit une chaîne. Une chaîne de déclencheur sans élément hérite de celui de la frappe (parent) ; avec un élément, le sien compte. */
+export function specAt(slots: readonly (FragId | null)[], parent?: Elem): WaveSpec {
+  const s = compile(slots);
+  if (parent && !s.burn && !s.shock && !s.chill && parent.style)
+    Object.assign(s, { burn: parent.burn, shock: parent.shock, chill: parent.chill, style: parent.style, inherited: true });
+  return s;
+}
+
 const ECHO_DT = 0.4;
 
 interface Pulse { x: number; y: number; r: number }
@@ -84,44 +89,60 @@ export function splitPulses(x: number, y: number, r: number, levels: number, a0:
 /** Angle du regard de Steven (8 directions, voir dirIndex). */
 const faceAngle = () => ((2 - G.p.dir) * Math.PI) / 4;
 
-/**
- * Lance l'attaque de l'arme à partir du fragment `from`.
- * main = onde d'origine de l'haltère (gonflette, fissure, gros son) ; sinon onde secondaire (écho, scission, déclenchée).
- */
-/** Éléments d'une onde (Feu, Foudre, Glace et le style qui va avec). */
-type Elem = Pick<WaveSpec, 'burn' | 'shock' | 'chill' | 'style'>;
-/**
- * Lit la chaîne à partir de `from`. Une onde déclenchée (Sur kill →) sans élément à elle hérite
- * de l'élément de l'onde qui l'a lancée ; si un élément est placé après le déclencheur, c'est lui qui compte.
- */
-export function specAt(slots: readonly (FragId | null)[], from: number, parent?: Elem): WaveSpec {
-  const s = compile(slots, from);
-  if (parent && !s.burn && !s.shock && !s.chill) Object.assign(s, { burn: parent.burn, shock: parent.shock, chill: parent.chill, style: parent.style });
-  return s;
+export interface CastOpts {
+  /** Onde d'origine de l'haltère : gonflette, fissure, gros son, et test « Sur gros impact ». */
+  main?: boolean;
+  /** Chaîne à lire (la frappe par défaut). */
+  slots?: readonly (FragId | null)[];
+  /** Onde de déclencheur : elle ne relance aucun déclencheur. */
+  trig?: boolean;
+  /** Éléments de la frappe, hérités par une chaîne de déclencheur qui n'en a pas. */
+  parent?: Elem;
 }
 
-export function castChain(w: Weapon, x: number, y: number, from: number, depth: number, R0: number, dmg: number, main: boolean, parent?: Elem) {
-  const s = specAt(G.slots, from, parent);
-  const pulses = splitPulses(x, y, R0, s.split, depth === 0 ? faceAngle() : G.t * 2.3);
+interface Events { kill: (x: number, y: number) => void; crit: (e: Enemy) => void }
+const NO_EVENTS: Events = { kill: () => {}, crit: () => {} };
+
+/** Lance une onde (et ses échos, scissions…) passée dans une chaîne de fragments. */
+export function castChain(w: Weapon, x: number, y: number, R0: number, dmg: number, o: CastOpts = {}) {
+  const s = specAt(o.slots ?? G.slots, o.parent);
+  const pulses = splitPulses(x, y, R0, s.split, o.trig ? G.t * 2.3 : faceAngle());
   const dm = dmg * s.mult * SPLIT.dmg ** s.split;
-  const onKill = (kx: number, ky: number) => {
-    if (s.payload < 0 || depth >= MAX_DEPTH || G.chainBudget < 1) return;
-    G.chainBudget--;
-    for (let k = 0; k < s.trig; k++)
-      G.later.push({ t: 0.08 + 0.12 * k, fn: () => castChain(w, kx, ky, s.payload, depth + 1, Math.max(1.1, R0 * 0.5), dmg * 0.6, false, s) });
+  // Seules les ondes de la frappe déclenchent : une onde de déclencheur n'en relance aucun.
+  const ev: Events = o.trig ? NO_EVENTS : {
+    kill: (kx, ky) => fireTrigger('kill', kx, ky),
+    crit: (e) => fireTrigger('crit', e.x, e.y),
   };
   const fire = (echo: number) => {
     let n = 0;
-    for (const p of pulses) n += pulse(w, p, dm, s, onKill, echo ? '#a9a4bc' : '#d6d2e2');
-    if (main && echo === 0) slamFeel(x, y, R0, n, s.style ?? G.wstyle);
-    else hooks.sfx('glitch', n);
+    for (const p of pulses) n += pulse(w, p, dm, s, ev, echo ? '#a9a4bc' : '#d6d2e2');
+    if (o.main && echo === 0) {
+      slamFeel(x, y, R0, n, s.style ?? G.wstyle);
+      if (n >= TRIGS.combo) fireTrigger('combo', x, y);
+    } else hooks.sfx('glitch', n);
   };
   fire(0);
   for (let e = 1; e <= s.echo; e++) G.later.push({ t: ECHO_DT * e, fn: () => fire(e) });
 }
 
-/** Une onde : touche les ennemis du disque, les repousse (ou les aspire avec Inversion), signale chaque kill. Rend le nombre de touchés. */
-function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number, y: number) => void, col: string): number {
+/**
+ * Un déclencheur a eu lieu en (x, y) : si le joueur l'a, son onde part de là, passée dans sa chaîne, avec le rayon
+ * et les dégâts de TRIG (× ceux de la frappe, Gonflette comprise) et les éléments de la frappe si sa chaîne n'en a pas.
+ * Kill et critique puisent dans G.chainBudget ; la riposte a un délai minimal.
+ */
+export function fireTrigger(id: TrigId, x: number, y: number) {
+  const t = G.trigs.find((k) => k.id === id);
+  if (!t) return;
+  if (id === 'kill' || id === 'crit') { if (G.chainBudget < 1) return; G.chainBudget-- }
+  if (id === 'hurt') { if (G.hurtCd > 0) return; G.hurtCd = TRIGS.hurtCd }
+  const d = TRIG[id], w = G.main, st = G.p.st;
+  const R0 = Math.max(1.1, wZone(w) * (1 + 0.02 * st) * d.rad), dmg = wDmg(w) * (1 + 0.01 * st) * d.dmg;
+  const slots = t.slots.slice(0, trigOpen()), parent = compile(G.slots);
+  G.later.push({ t: TRIGS.delay, fn: () => castChain(w, x, y, R0, dmg, { slots, trig: true, parent }) });
+}
+
+/** Une onde : touche les ennemis du disque, les repousse (ou les aspire avec Inversion), signale kills et critiques. Rend le nombre de touchés. */
+function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, ev: Events, col: string): number {
   const pull = s.pull, touched: Enemy[] = [];
   let n = 0;
   near(p.x, p.y, p.r + 1.5, (e) => {
@@ -136,19 +157,19 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number,
     }
     hit(e, dd, c); n++;
     touched.push(e);
+    if (c) ev.crit(e);
     // Feu : la brûlure se rallume (la plus forte l'emporte), elle ne se cumule pas.
     if (s.burn && !e.dead) { e.burnT = BURN.dur; e.burnD = Math.max(e.burnD ?? 0, (dd * BURN.part * s.burn) / BURN.dur) }
-    if (e.dead) { onKill(e.x, e.y); return }
+    if (e.dead) { ev.kill(e.x, e.y); return }
     if (e.d.noKnock) return;
     if (pull) { const f = Math.min(9, d * 4); e.kx -= (dx / d) * f; e.ky -= (dy / d) * f }
     else { e.kx += (dx / d) * 7; e.ky += (dy / d) * 7 } // L'onde de choc repousse toujours (sauf Inversion, qui aspire).
   });
   if (G.fx.length < 120) G.fx.push({ k: 'wave', x: p.x, y: p.y, c: col, r: p.r, dir: 1, t: 0, st: s.style ?? G.wstyle, s: Math.floor(R() * 1000) });
-  if (s.shock) for (const e of touched) shock(e, dm * SHOCK.part, s.shock, onKill);
+  if (s.shock) for (const e of touched) shock(e, dm * SHOCK.part, s.shock, ev.kill);
   return n;
 }
 
-/** Ressenti de l'onde principale : son et tremblement selon le nombre d'ennemis écrasés, fissure, micro-gel à 8+. */
 /** Foudre : depuis un zombie touché, arcs vers les `count` zombies les plus proches (portée SHOCK.range). */
 function shock(from: Enemy, dm: number, count: number, onKill: (x: number, y: number) => void) {
   const c: [number, Enemy][] = [];
@@ -165,6 +186,7 @@ function shock(from: Enemy, dm: number, count: number, onKill: (x: number, y: nu
   }
 }
 
+/** Ressenti de l'onde principale : son et tremblement selon le nombre d'ennemis écrasés, fissure, micro-gel à 8+. */
 function slamFeel(x: number, y: number, r: number, n: number, st: WaveStyleId) {
   const pl = G.p;
   pl.st = Math.min(25, pl.st + n);
@@ -177,49 +199,49 @@ function slamFeel(x: number, y: number, r: number, n: number, st: WaveStyleId) {
   if (G.decals.length > 6) G.decals.shift();
 }
 
-/** Résumé en français de ce que fait la chaîne (atelier du hacker, pause). */
-export function describeChain(slots: readonly (FragId | null)[]): string[] {
-  const out: string[] = [];
-  let from = 0, label = 'Onde', parent: Elem | undefined;
-  for (let depth = 0; depth <= MAX_DEPTH; depth++) {
-    const s = specAt(slots, from, parent), bits: string[] = [];
-    parent = s;
-    if (s.mult !== 1) bits.push(`dégâts ×${String(Math.round(s.mult * 100) / 100).replace('.', ',')}`);
-    if (s.split) bits.push(s.split === 1 ? '3 ronds en triangle' : '9 ronds en triangle');
-    if (s.pull) bits.push('aspire les zombies');
-    if (s.burn) bits.push(s.burn > 1 ? `enflammée ×${s.burn}` : 'enflammée');
-    if (s.shock) bits.push(s.shock > 1 ? `électrifiée (${s.shock} arcs)` : 'électrifiée');
-    if (s.chill) bits.push(s.chill > 1 ? `glacée ×${s.chill}` : 'glacée');
-    if (s.echo) bits.push(`répétée ${s.echo} fois`);
-    out.push(`${label} : ${bits.length ? bits.join(', ') : 'normale'}.`);
-    if (s.payload < 0) break;
-    label = `Sur kill → ${s.trig > 1 ? `${s.trig} petites ondes` : 'petite onde'}`;
-    from = s.payload;
-  }
-  return out;
+/** Résumé en français d'une chaîne : « label : effets. » */
+export function describeChain(slots: readonly (FragId | null)[], label = 'Onde', parent?: Elem): string {
+  const s = specAt(slots, parent), bits: string[] = [], h = s.inherited ? ' (héritée)' : '';
+  if (s.mult !== 1) bits.push(`dégâts ×${String(Math.round(s.mult * 100) / 100).replace('.', ',')}`);
+  if (s.split) bits.push(s.split === 1 ? '3 ondes en triangle' : '9 ondes en triangle');
+  if (s.pull) bits.push('aspire les zombies');
+  if (s.burn) bits.push((s.burn > 1 ? `enflammée ×${s.burn}` : 'enflammée') + h);
+  if (s.shock) bits.push((s.shock > 1 ? `électrifiée (${s.shock} arcs)` : 'électrifiée') + h);
+  if (s.chill) bits.push((s.chill > 1 ? `glacée ×${s.chill}` : 'glacée') + h);
+  if (s.echo) bits.push(`répétée ${s.echo} fois`);
+  return `${label} : ${bits.length ? bits.join(', ') : 'normale'}.`;
+}
+/** Résumé de toutes les chaînes : la frappe, puis chaque déclencheur. */
+export function describeChains(): string[] {
+  const parent = compile(G.slots);
+  return [describeChain(G.slots, 'Frappe'), ...G.trigs.map((t) => describeChain(t.slots.slice(0, trigOpen()), TRIG[t.id].n.replace(' →', ''), parent))];
 }
 
-/** Position d'un fragment dans l'atelier : emplacement de l'arme, réserve, ou catalogue illimité (mode test). */
-export type FragPos = { z: 'slot' | 'bag' | 'cat'; i: number };
+/** Position d'un fragment dans l'atelier : emplacement d'une chaîne (c = 0 la frappe, k ≥ 1 le k-ième déclencheur),
+ *  réserve, ou catalogue illimité (mode test). */
+export type FragPos = { z: 'slot' | 'bag' | 'cat'; i: number; c?: number };
+/** Fragments de la chaîne c et nombre d'emplacements ouverts. */
+export const chainOf = (c = 0): (FragId | null)[] => (c ? G.trigs[c - 1].slots : G.slots);
+export const openOf = (c = 0): number => (c ? trigOpen() : G.open);
 export const fragAt = (p: FragPos): FragId | null =>
-  p.z === 'slot' ? G.slots[p.i] : p.z === 'cat' ? FRAG_IDS[p.i] ?? null : G.bag[p.i] ?? null;
+  p.z === 'slot' ? chainOf(p.c)[p.i] : p.z === 'cat' ? FRAG_IDS[p.i] ?? null : G.bag[p.i] ?? null;
 
 /** Échange deux positions (atelier du hacker). Poser sur la case vide de la réserve y range le fragment.
  *  Catalogue (mode test) : il pose une copie là où on le dépose ; y déposer un fragment le jette. */
 export function swapFrag(a: FragPos, b: FragPos) {
-  if ((a.z === 'slot' && a.i >= G.open) || (b.z === 'slot' && b.i >= G.open)) return;
+  if ((a.z === 'slot' && a.i >= openOf(a.c)) || (b.z === 'slot' && b.i >= openOf(b.c))) return;
   if (a.z === 'cat' || b.z === 'cat') {
     const [cat, to] = a.z === 'cat' ? [a, b] : [b, a];
     if (to.z === 'cat') return;
     const f = a.z === 'cat' ? fragAt(cat) : null;
-    if (to.z === 'slot') G.slots[to.i] = f;
+    if (to.z === 'slot') chainOf(to.c)[to.i] = f;
     else if (f) G.bag.splice(Math.min(to.i, G.bag.length), 1, f);
     else G.bag.splice(to.i, 1);
     G.dirty = 1;
     return;
   }
   const fa = fragAt(a), fb = fragAt(b), bag: (FragId | null)[] = [...G.bag];
-  const put = (p: FragPos, f: FragId | null) => { if (p.z === 'slot') G.slots[p.i] = f; else bag[p.i] = f };
+  const put = (p: FragPos, f: FragId | null) => { if (p.z === 'slot') chainOf(p.c)[p.i] = f; else bag[p.i] = f };
   put(a, fb); put(b, fa);
   G.bag = bag.filter((f): f is FragId => !!f);
   G.dirty = 1;

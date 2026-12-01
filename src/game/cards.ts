@@ -1,6 +1,7 @@
 import { R, fmt, pick } from '../core/util';
 import { BAB, MODE, RAR, SECONDARY, WD } from '../data/game-data';
-import { ICON } from '../data/icons';
+import { ICON, TICON } from '../data/icons';
+import { TRIG, TRIG_IDS, TRIGS } from '../data/triggers';
 import { CRIT } from '../data/game-data';
 import { G, bv, newW, surcharges, wCrit, wDelay, wZone, type Card, type Weapon } from './state';
 
@@ -67,4 +68,21 @@ export function makeCards(): Card[] {
 export function chestCards(): Card[] {
   const used = new Set<string>();
   return [0, 1, 2].map(() => { const c = bCard(rollR(2), used); used.add(c.key!); return c });
+}
+
+/** Cartouche d'élite : 2 déclencheurs au choix parmi ceux pas encore pris (1 s'il n'en reste qu'un). */
+export function trigCards(): Card[] {
+  const left = TRIG_IDS.filter((id) => !G.trigs.some((t) => t.id === id)).sort(() => R() - 0.5).slice(0, 2);
+  return left.map((id) => {
+    const d = TRIG[id];
+    return {
+      r: 3, icon: TICON[id], tag: `Déclencheur · ${d.tag}`, title: d.n, lv: d.code, key: id,
+      desc: `${d.d} Sa chaîne : ${TRIGS.start} emplacements (${TRIGS.total} au niveau ${TRIGS.openAt}).`,
+      apply: () => {
+        G.trigs.push({ id, slots: Array(TRIGS.total).fill(null) });
+        G.dirty = 1;
+        G.banner = { t: 3, txt: `${d.n} débloqué · installe des fragments chez Hackintosh` };
+      },
+    };
+  });
 }

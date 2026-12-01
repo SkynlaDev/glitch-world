@@ -1,10 +1,11 @@
 import { audio, setSound } from '../audio/sfx';
 import { fmt, mmss } from '../core/util';
 import { BAB, HEROES, MODE, RAR, UNLOCK, WD } from '../data/game-data';
-import { FICON, ICON } from '../data/icons';
+import { FICON, ICON, TICON } from '../data/icons';
+import { TRIG, TRIG_IDS, TRIGS } from '../data/triggers';
 import { FRAG, FRAG_IDS, SLOTS } from '../data/fragments';
 import { WAVE_IDS, WAVE_STYLES } from '../data/wave-styles';
-import { describeChain, fragAt as at, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
+import { describeChains, fragAt as at, openOf, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
 import { makeCards } from '../game/cards';
 import { G, bv, hooks, newGame, settings, wCrit, wCritD, wDelay, wDmg, wZone, type Card } from '../game/state';
 import { SPR, sil } from '../render/sprites';
@@ -59,7 +60,8 @@ function buildList() {
     add(ICON[w.id], `${d.n} niv ${w.lv} : ${fmt(wDmg(w))} dégâts toutes les ${fmt(wDelay(w))} s, ${d.zl} ${fmt(wZone(w))} u · critique ${fmt(wCrit(w) * 100)} % ×${fmt(wCritD(w))}${sp.length ? ' · ' + sp.join(', ') : ''}${w.over ? ` · débordement +${fmt(w.over * 100)} %` : ''}`);
   }
   for (const f of G.slots) if (f) add(FICON[f], `Fragment ${FRAG[f].n} (${FRAG[f].code})`);
-  if (G.slots.some(Boolean)) add(FICON.boucle, describeChain(G.slots).join(' '));
+  for (const t of G.trigs) add(TICON[t.id], `Déclencheur ${TRIG[t.id].n} (${TRIG[t.id].code})`);
+  if (G.slots.some(Boolean) || G.trigs.length) add(FICON.boucle, describeChains().join(' '));
   for (const b of BAB) if (bv(b.id)) add(ICON[b.id], `${b.n} niv ${G.babN[b.id]} : ${b.d(bv(b.id), bv(b.id))}`);
   return ul;
 }
@@ -98,14 +100,15 @@ export function showHack() {
   wrap.className = 'hack';
   const mk = (p: Pos, locked = false) => {
     const f = locked ? null : at(p), b = document.createElement('button');
-    b.className = 'fs' + (locked ? ' lock' : '') + (sel && sel.z === p.z && sel.i === p.i ? ' sel' : '') + (f ? ' has' : '');
+    const same = (q: Pos | null) => !!q && q.z === p.z && q.i === p.i && (q.c ?? 0) === (p.c ?? 0);
+    b.className = 'fs' + (locked ? ' lock' : '') + (same(sel) ? ' sel' : '') + (f ? ' has' : '');
     if (f) b.style.setProperty('--rc', RAR[FRAG[f].r].c);
-    const lvl = SLOTS.unlockAt[p.i - SLOTS.start];
+    const lvl = p.c ? TRIGS.openAt : SLOTS.unlockAt[p.i - SLOTS.start];
     b.innerHTML = locked ? `<span class="lk">🔒</span><span>Niv ${lvl}</span>` : f ? `<span class="rb">${RAR[FRAG[f].r].n}</span>${FICON[f]}<span>${FRAG[f].n}</span>` : '<span class="em">vide</span>';
     if (locked) { b.disabled = true; b.title = `S'ouvre au niveau ${lvl}` }
     b.onclick = () => {
       if (!sel) { if (f) sel = p }
-      else if (sel.z === p.z && sel.i === p.i) sel = null;
+      else if (same(sel)) sel = null;
       else { swapFrag(sel, p); sel = null }
       showHack();
     };
@@ -118,7 +121,34 @@ export function showHack() {
     r.append(l, ...items);
     return r;
   };
-  wrap.append(row('Onde →', G.slots.map((_, i) => mk({ z: 'slot', i }, i >= G.open)), 'chain'));
+  wrap.append(row('Frappe →', G.slots.map((_, i) => mk({ z: 'slot', i }, i >= G.open)), 'chain'));
+  // Une ligne par déclencheur débloqué, avec sa propre chaîne.
+  G.trigs.forEach((t, k) => {
+    const c = k + 1, r = row(TRIG[t.id].n, t.slots.map((_, i) => mk({ z: 'slot', i, c }, i >= openOf(c))), 'chain trig');
+    r.querySelector('.fl')!.insertAdjacentHTML('afterbegin', TICON[t.id]);
+    wrap.append(r);
+  });
+  // Déclencheur encore à gagner : on dit comment.
+  const next = TRIGS.unlockAt[G.trigs.length];
+  if (!G.test && next !== undefined) {
+    const hint = document.createElement('span');
+    hint.className = 'fnext';
+    hint.textContent = `Bats une élite après ${mmss(next)} pour choisir un déclencheur et sa chaîne.`;
+    wrap.append(row('??? →', [hint], 'chain locked'));
+  }
+  // Mode test : activer ou retirer n'importe quel déclencheur.
+  if (G.test) wrap.append(row('Déclencheurs', TRIG_IDS.map((id) => {
+    const b = document.createElement('button'), on = G.trigs.some((t) => t.id === id);
+    b.className = 'tpick' + (on ? ' on' : '');
+    b.innerHTML = `${TICON[id]}<span></span>`;
+    b.querySelector('span')!.textContent = TRIG[id].n.replace(' →', '');
+    b.onclick = () => {
+      if (on) G.trigs = G.trigs.filter((t) => t.id !== id);
+      else G.trigs.push({ id, slots: Array(TRIGS.total).fill(null) });
+      sel = null; G.dirty = 1; showHack();
+    };
+    return b;
+  }), 'bag'));
   wrap.append(row('Réserve', [...G.bag.map((_, i) => mk({ z: 'bag', i })), mk({ z: 'bag', i: G.bag.length })], 'bag'));
   if (G.test) wrap.append(row('Catalogue', FRAG_IDS.map((_, i) => mk({ z: 'cat', i })), 'bag cat'));
   const info = document.createElement('div');
@@ -135,12 +165,12 @@ export function showHack() {
   }
   const res = document.createElement('ul');
   res.className = 'fres';
-  for (const l of describeChain(G.slots)) { const li = document.createElement('li'); li.textContent = l; res.append(li) }
+  for (const l of describeChains()) { const li = document.createElement('li'); li.textContent = l; res.append(li) }
   wrap.append(info, res);
   box.append(wrap);
   const btns: Btn[] = [['Terminer', () => { sel = null; resume() }, true]];
-  if (G.test) btns.push(['Tout retirer', () => { G.slots.fill(null); G.bag = []; G.dirty = 1; sel = null; showHack() }]);
-  overlay('Hackintosh', G.test ? 'Mode test : compose ta chaîne.' : 'Réarrange tes fragments de code.', btns);
+  if (G.test) btns.push(['Tout retirer', () => { G.slots.fill(null); for (const t of G.trigs) t.slots.fill(null); G.bag = []; G.dirty = 1; sel = null; showHack() }]);
+  overlay('Hackintosh', G.test ? 'Mode test : compose tes chaînes.' : 'Une chaîne par déclencheur. Réarrange tes fragments de code.', btns);
 }
 
 export function togglePause() { if (G?.state === 'pause') resume(); else pause() }

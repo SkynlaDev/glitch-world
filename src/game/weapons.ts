@@ -1,13 +1,16 @@
 import { R, hyp, pick } from '../core/util';
 import type { WeaponId } from '../data/game-data';
-import { castChain } from './chain';
+import { castChain, fireTrigger } from './chain';
+import { TRIGS } from '../data/triggers';
 import { G, hooks, wDmg, wZone, type Weapon } from './state';
 import { fxp, hit, near } from './world';
 
 /** Onde de l'haltère, passée dans la chaîne de fragments. Gonflette : +2 % de rayon et +1 % de dégâts par cumul (max 25). */
 function fireMain(w: Weapon, x: number, y: number) {
   const p = G.p;
-  castChain(w, x, y, 0, 0, wZone(w) * (1 + 0.02 * p.st), wDmg(w) * (1 + 0.01 * p.st), true);
+  castChain(w, x, y, wZone(w) * (1 + 0.02 * p.st), wDmg(w) * (1 + 0.01 * p.st), { main: true });
+  // Rythme : une frappe sur TRIGS.every lance l'onde lourde au même endroit.
+  if (++G.slams % TRIGS.every === 0) fireTrigger('every', x, y);
 }
 
 export const FIRE: Record<WeaponId, (w: Weapon) => void> = {

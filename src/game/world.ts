@@ -2,7 +2,8 @@ import { R, TAU, hyp } from '../core/util';
 import { BOSSD, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
 import { FRAG, FRAG_IDS, SLOTS, type FragId } from '../data/fragments';
 import { rollR } from './cards';
-import { CHILL } from './chain';
+import { CHILL, fireTrigger } from './chain';
+import { TRIGS, TRIG_IDS } from '../data/triggers';
 import { G, bv, hooks, settings, shake, taken, type Enemy, type Fx, type HitSrc } from './state';
 
 /* ---------- Grille spatiale (cellules de 2 u) ---------- */
@@ -55,7 +56,8 @@ export function hurt(d: number) {
   if (p.inv > 0 || G.state !== 'play') return;
   p.hp -= d * taken(); p.inv = 0.5; shake(0.18, 6);
   hooks.hurt(d); hooks.sfx('hurt');
-  if (p.hp <= 0) { p.hp = 0; hooks.end(false) }
+  if (p.hp <= 0) { p.hp = 0; hooks.end(false); return }
+  fireTrigger('hurt', p.x, p.y); // riposte (déclencheur « Sur coup reçu »)
 }
 /** src = brûlure ou arc de foudre : sans son (ils sont trop nombreux), chiffre d'une autre couleur. */
 export function hit(e: Enemy, dmg: number, crit = false, src?: HitSrc) {
@@ -73,7 +75,12 @@ export function kill(e: Enemy) {
   if (e.boss) { G.boss = null; G.bossDone = true; fxp('boom', e.x, e.y, '#ff2e88', 4); hooks.end(true); return }
   addOrb(e.x, e.y, e.elite ? 10 : 1);
   if (e.carry) G.gfr.push({ x: e.x, y: e.y, id: rollFrag(), t: 0 });
-  if (e.elite) G.chests.push({ x: e.x, y: e.y });
+  // Élite : coffre de babioles, ou cartouche de déclencheur si un palier de TRIGS.unlockAt est passé.
+  if (e.elite) {
+    const due = TRIGS.unlockAt.filter((t) => G.t >= t).length > G.trigGiven && G.trigs.length < TRIG_IDS.length;
+    if (due) G.trigGiven++;
+    G.chests.push({ x: e.x, y: e.y, trig: due });
+  }
   fxp('pop', e.x, e.y - 0.4, e.d.col);
 }
 export const fxp = (k: Fx['k'], x: number, y: number, c: string, r = 1, dir = 1) => {

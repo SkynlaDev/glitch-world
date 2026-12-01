@@ -1,6 +1,7 @@
 import { CRIT, WD, need, type BaubleId, type EnemyDef, type EnemyType, type WeaponId } from '../data/game-data';
 import { CARRIER, HACKER, SLOTS, type FragId } from '../data/fragments';
 import type { WaveStyleId } from '../data/wave-styles';
+import { TRIGS, type TrigId } from '../data/triggers';
 
 export interface Weapon { id: WeaponId; dmg: number; spd: number; zone: number; over: number;
   /** Bonus de chance de critique (0,05 = +5 points) et de dégâts critiques (0,2 = +20 %). */
@@ -33,7 +34,10 @@ export type HitSrc = 'burn' | 'arc';
 /** t = âge (s) ; vx, vy = petit saut à l'apparition, avant que l'aimant puisse l'attirer. */
 export interface Orb { x: number; y: number; v: number; mag: number; t: number; vx: number; vy: number }
 export interface Puddle { x: number; y: number; life: number }
-export interface Chest { x: number; y: number; got?: boolean }
+/** trig = cartouche de déclencheur (élite) : ouvre le choix d'un déclencheur au lieu de babioles. */
+export interface Chest { x: number; y: number; got?: boolean; trig?: boolean }
+/** Un déclencheur débloqué et sa chaîne de fragments. */
+export interface Trigger { id: TrigId; slots: (FragId | null)[] }
 export interface Meteor { x: number; y: number; t: number; z: number; dm: number }
 export interface Ring { x: number; y: number; r: number; gaps: number[]; done: number }
 export interface Later { t: number; fn: () => void }
@@ -70,6 +74,8 @@ export interface Game {
   test: boolean;
   /** Style de l'onde (plus tard choisi par les fragments élémentaires ; en mode test, depuis la pause). */
   wstyle: WaveStyleId;
+  /** Déclencheurs débloqués (chacun avec sa chaîne), cartouches déjà accordées, frappes comptées (Rythme), délai de riposte. */
+  trigs: Trigger[]; trigGiven: number; slams: number; hurtCd: number;
 }
 
 export interface Card { r: number; icon: string; tag: string; title: string; desc: string; lv: string; key?: string; apply: () => void }
@@ -101,7 +107,7 @@ export function newGame(test = false): Game {
     nx: { livreur: 60, casseur: 120, videur: 180, fetard: 240 }, nextElite: 120,
     boss: null, bossDone: false, tele: null, rewind: 0, shake: 0, shakeAmp: 0, hitstop: 0, decals: [], nid: 1, banner: null, dirty: 1,
     slots: Array(SLOTS.total).fill(null), open: SLOTS.start, bag: [], gfr: [],
-    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, test, wstyle: 'base',
+    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, test, wstyle: 'base', trigs: [], trigGiven: 0, slams: 0, hurtCd: 0,
   };
   if (test) { G.open = SLOTS.total; G.banner = { t: 4, txt: 'Mode test · Hackintosh reste, tous les fragments sont dispo' } }
   return G;
@@ -127,6 +133,8 @@ export const wDmg = (w: Weapon) => WD[w.id].dmg * (1 + w.dmg + w.over) * (1 + bD
 export const wDelay = (w: Weapon) => Math.max(0.3, WD[w.id].cd / ((1 + w.spd) * (1 + bSpd()))) * (w.id === 'main' ? 1.25 ** surcharges() : 1);
 /** Nombre de Surcharge actives dans l'arme (chacune ralentit la cadence de 25 %). */
 export const surcharges = () => G.slots.filter((f) => f === 'surcharge').length;
+/** Emplacements ouverts d'une chaîne de déclencheur (3 au niveau TRIGS.openAt, tous en mode test). */
+export const trigOpen = () => (G.test || G.lvl >= TRIGS.openAt ? TRIGS.total : TRIGS.start);
 /** Chance de critique (plafonnée) et multiplicateur des dégâts critiques. */
 export const wCrit = (w: Weapon) => Math.min(CRIT.cap, CRIT.chance + w.crit);
 export const wCritD = (w: Weapon) => CRIT.mult + w.critD;

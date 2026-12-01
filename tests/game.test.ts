@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BOSSD, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
-import { bCard, chestCards, makeCards, rollR } from '../src/game/cards';
-import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
+import { bCard, chestCards, makeCards, rollR, trigCards } from '../src/game/cards';
+import { G, hooks, newGame, trigOpen, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
-import { addXP, buildGrid, hit, rollFrag, spawn, spawnBoss, takeFrag } from '../src/game/world';
-import { BURN, CHILL, castChain, freezeChance, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
+import { addXP, buildGrid, hit, hurt, rollFrag, spawn, spawnBoss, takeFrag } from '../src/game/world';
+import { FIRE } from '../src/game/weapons';
+import { BURN, CHILL, castChain, freezeChance, compile, describeChains, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
 import { FRAG, SLOTS } from '../src/data/fragments';
 
@@ -92,7 +93,7 @@ describe('cartes', () => {
     const e = spawn('zombie', false, G.p.x + 1, G.p.y);
     e.hp = e.max = 1000;
     buildGrid();
-    castChain(G.main, G.p.x, G.p.y, 0, 0, 2.5, 10, true);
+    castChain(G.main, G.p.x, G.p.y, 2.5, 10, { main: true });
     expect(e.kx).toBeGreaterThan(0);
   });
   it('coup critique : chance plafonnée à 60 %, dégâts ×1,5 de base', () => {
@@ -104,7 +105,7 @@ describe('cartes', () => {
     const es = Array.from({ length: 40 }, (_, i) => spawn('zombie', false, G.p.x + 0.3 + (i % 8) * 0.2, G.p.y + Math.floor(i / 8) * 0.2));
     for (const e of es) e.hp = e.max = 1000;
     buildGrid();
-    castChain(G.main, G.p.x, G.p.y, 0, 0, 2.5, 10, true);
+    castChain(G.main, G.p.x, G.p.y, 2.5, 10, { main: true });
     const lost = es.map((e) => Math.round(1000 - e.hp));
     expect(lost.every((v) => v === 10 || v === 20)).toBe(true);
     expect(lost.filter((v) => v === 20).length).toBeGreaterThan(10);
@@ -225,17 +226,11 @@ describe('fragments de code', () => {
     while (G.lvl < 20) addXP(G.need);
     expect(G.open).toBe(5);
   });
-  it("l'ordre compte : la même main ne donne pas la même chaîne", () => {
-    const a = compile(['scission', 'surkill', 'echo', null, null]);
-    expect(a).toMatchObject({ split: 1, echo: 0, payload: 2 });
-    expect(compile(['scission', 'surkill', 'echo', null, null], a.payload)).toMatchObject({ split: 0, echo: 1, payload: -1 });
-    const b = compile(['surkill', 'scission', 'echo', null, null]);
-    expect(b).toMatchObject({ split: 0, echo: 0, payload: 1 });
-    expect(compile(['surkill', 'scission', 'echo', null, null], 1)).toMatchObject({ split: 1, echo: 1 });
-  });
-  it('Boucle double le fragment suivant, y compris un déclencheur', () => {
+  it("l'ordre compte : Boucle double le fragment qui la suit", () => {
     expect(compile(['boucle', 'echo', 'echo']).echo).toBe(3);
-    expect(compile(['boucle', 'surkill']).trig).toBe(2);
+    expect(compile(['echo', 'boucle', 'echo']).echo).toBe(3);
+    expect(compile(['echo', 'echo', 'boucle']).echo).toBe(2);
+    expect(compile(['boucle', 'scission', null]).split).toBe(2);
   });
   it('Surcharge : +60 % de dégâts, cadence ralentie de 25 %', () => {
     const d0 = wDelay(G.main);
@@ -243,17 +238,10 @@ describe('fragments de code', () => {
     expect(compile(G.slots).mult).toBeCloseTo(1.6);
     expect(wDelay(G.main)).toBeCloseTo(d0 * 1.25);
   });
-  it('Écho programme la répétition ; Sur kill → lance une onde là où un zombie meurt', () => {
+  it('Écho programme la répétition', () => {
     G.en.length = 0; G.later.length = 0;
     G.slots[0] = 'echo';
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
-    expect(G.later.length).toBe(1);
-    G.later.length = 0;
-    G.slots[0] = 'surkill';
-    spawn('zombie', false, 1, 0);
-    buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 1e6, true);
-    expect(G.kills).toBe(1);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(G.later.length).toBe(1);
   });
   it('Scission : 3 ondes de demi-taille en triangle autour du joueur, sans dépasser la portée', () => {
@@ -272,7 +260,7 @@ describe('fragments de code', () => {
     spawn('zombie', false, 0.2, 0);
     const z = G.en[0]; z.hp = 1e6;
     buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(1e6 - z.hp).toBeGreaterThanOrEqual(30);
     expect(splitPulses(0, 0, 2.5, 2, 0).length).toBe(9);
   });
@@ -292,7 +280,7 @@ describe('fragments de code', () => {
   });
   it("l'onde laisse un effet pixel art au style choisi, qui dure WAVE_LIFE", () => {
     G.en.length = 0; G.fx.length = 0; G.wstyle = 'feu';
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     const w = G.fx.find((f) => f.k === 'wave')!;
     expect(w.st).toBe('feu');
     expect(G.decals[G.decals.length - 1].st).toBe('feu');
@@ -310,7 +298,7 @@ describe('fragments de code', () => {
     const z = G.en[0]; z.hp = z.max = 1e6;
     G.main.crit = -1; // pas de critique : chiffres exacts
     buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(1e6 - z.hp).toBeCloseTo(10);
     expect(G.fx.find((f) => f.k === 'wave')!.st).toBe('feu');
     G.state = 'play'; G.nextCarrier = G.nextHacker = 1e9; G.p.hp = G.p.maxhp = 1e9;
@@ -325,11 +313,11 @@ describe('fragments de code', () => {
     const [a, b] = G.en; a.hp = b.hp = 1e6;
     G.main.crit = -1;
     buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(1e6 - a.hp).toBeCloseTo(10);
     expect(1e6 - b.hp).toBeCloseTo(4);
     expect(G.fx.some((f) => f.k === 'bolt')).toBe(true);
-    expect(describeChain(G.slots)).toEqual(['Onde : électrifiée.']);
+    expect(describeChains()).toEqual(['Frappe : électrifiée.']);
   });
   it('Glace : ralentit toujours de 50 % pendant 2 s ; sans gel, pas de bonus de dégâts', () => {
     const c0 = CHILL.chance; CHILL.chance = 0;
@@ -340,7 +328,7 @@ describe('fragments de code', () => {
     const z = G.en[0]; z.hp = z.max = 1e6;
     G.main.crit = -1;
     buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     CHILL.chance = c0;
     expect(1e6 - z.hp).toBeCloseTo(10);
     expect(z.slowT).toBe(CHILL.slowDur);
@@ -365,7 +353,7 @@ describe('fragments de code', () => {
     const z = G.en[0]; z.hp = z.max = 1e6;
     G.main.crit = -1;
     buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(1e6 - z.hp).toBeCloseTo(10 * CHILL.vuln);
     expect(z.chillT).toBe(CHILL.dur);
     // Collé à Steven pendant 2 s : il ne bouge pas et ne fait aucun dégât.
@@ -379,7 +367,7 @@ describe('fragments de code', () => {
     expect(z.chillT).toBeLessThanOrEqual(0);
     expect(z.chillCd).toBeGreaterThan(0);
     buildGrid();
-    castChain(G.main, z.x, z.y, 0, 0, 2.5, 10, true);
+    castChain(G.main, z.x, z.y, 2.5, 10, { main: true });
     CHILL.chance = c0;
     expect(z.chillT).toBeLessThanOrEqual(0);
     expect(z.slowT).toBe(CHILL.slowDur);
@@ -391,35 +379,21 @@ describe('fragments de code', () => {
     spawnBoss();
     const b = G.boss!; b.x = 1; b.y = 0;
     buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     expect(b.slowT).toBe(CHILL.slowDur);
     expect(b.chillT ?? 0).toBe(0);
     CHILL.boss = true;
-    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
     CHILL.boss = false; CHILL.chance = c0;
     expect(b.chillT).toBe(CHILL.dur);
   });
-  it('Sur kill → : les petites ondes prennent l’élément de l’onde principale, sauf élément placé après', () => {
-    expect(describeChain(['feu', 'surkill', null, null, null])).toEqual(['Onde : enflammée.', 'Sur kill → petite onde : enflammée.']);
-    expect(describeChain(['feu', 'surkill', 'glace', null, null])).toEqual(['Onde : enflammée.', 'Sur kill → petite onde : glacée.']);
-    // En jeu : l'onde déclenchée par le kill est de feu et enflamme.
-    G.en.length = 0; G.fx.length = 0; G.later.length = 0;
-    G.slots = ['feu', 'surkill', null, null, null];
-    spawn('zombie', false, 1, 0); spawn('zombie', false, 2.3, 0); // b : hors de l'onde principale, dans la petite
-    const [a, b] = G.en; a.hp = 1; b.hp = b.max = 1e6;
-    buildGrid();
-    castChain(G.main, 0, 0, 0, 0, 1.5, 10, true);
-    expect(a.dead).toBe(true);
-    expect(b.burnT ?? 0).toBe(0);
-    G.fx.length = 0;
-    for (const lt of G.later) lt.fn();
-    const w = G.fx.find((f) => f.k === 'wave')!;
-    expect(w.st).toBe('feu');
-    expect(b.burnT).toBeGreaterThan(0);
-  });
-  it('résumé lisible de la chaîne', () => {
-    expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
-      'Onde : dégâts ×1,6.', 'Sur kill → petite onde : 3 ronds en triangle.',
+  it('résumé lisible : une ligne par chaîne, élément hérité par le déclencheur sans élément', () => {
+    G.slots = ['surcharge', 'feu', null, null, null];
+    G.trigs = [{ id: 'kill', slots: ['scission', null, null] }, { id: 'hurt', slots: ['glace', null, null] }];
+    expect(describeChains()).toEqual([
+      'Frappe : dégâts ×1,6, enflammée.',
+      'Sur kill : 3 ondes en triangle, enflammée (héritée).',
+      'Sur coup reçu : glacée.',
     ]);
   });
   it("un porteur lâche un fragment ; il va en réserve, jamais directement dans l'arme", () => {
@@ -500,5 +474,99 @@ describe('mode test', () => {
     swapFrag({ z: 'slot', i: 0 }, { z: 'cat', i: 2 });
     swapFrag({ z: 'bag', i: 0 }, { z: 'cat', i: 0 });
     expect(G.slots[0]).toBeNull(); expect(G.bag).toEqual([]);
+  });
+});
+
+describe('déclencheurs', () => {
+  const runLater = () => { const l = G.later; G.later = []; for (const lt of l) lt.fn() };
+  beforeEach(() => { G.en.length = 0; G.fx.length = 0; G.later.length = 0; G.main.crit = -1 });
+
+  it('Sur kill : un kill de la frappe lance une petite onde, qui ne relance aucun déclencheur', () => {
+    G.trigs = [{ id: 'kill', slots: [null, null, null] }];
+    spawn('zombie', false, 1, 0); spawn('zombie', false, 2.3, 0);
+    const [a, b] = G.en; a.hp = 1; b.hp = 1; // b est hors de la frappe (rayon 1,5), dans la petite onde
+    buildGrid();
+    castChain(G.main, 0, 0, 1.5, 10, { main: true });
+    expect(a.dead).toBe(true); expect(b.dead).toBeFalsy();
+    expect(G.later.length).toBe(1);
+    runLater();
+    expect(b.dead).toBe(true);
+    expect(G.later.length).toBe(0); // le kill de b par l'onde déclenchée ne relance rien
+  });
+  it('sans le déclencheur, rien ne part', () => {
+    G.trigs = [];
+    spawn('zombie', false, 1, 0); G.en[0].hp = 1;
+    buildGrid();
+    castChain(G.main, 0, 0, 1.5, 10, { main: true });
+    expect(G.later.length).toBe(0);
+  });
+  it("une chaîne de déclencheur sans élément hérite de celui de la frappe ; avec le sien, elle le garde", () => {
+    G.slots = ['feu', null, null, null, null];
+    G.trigs = [{ id: 'kill', slots: [null, null, null] }];
+    spawn('zombie', false, 1, 0); spawn('zombie', false, 2.3, 0);
+    const [a, b] = G.en; a.hp = 1; b.hp = b.max = 1e6;
+    buildGrid();
+    castChain(G.main, 0, 0, 1.5, 10, { main: true });
+    G.fx.length = 0; runLater();
+    expect(G.fx.find((f) => f.k === 'wave')!.st).toBe('feu');
+    expect(b.burnT).toBeGreaterThan(0);
+    G.trigs[0].slots[0] = 'glace';
+    expect(describeChains()[1]).toBe('Sur kill : glacée.');
+  });
+  it('Sur coup reçu : riposte autour de Steven, une fois par seconde au plus', () => {
+    G.trigs = [{ id: 'hurt', slots: [null, null, null] }];
+    G.state = 'play'; G.p.hp = G.p.maxhp = 1e6;
+    hurt(5);
+    expect(G.later.length).toBe(1);
+    G.p.inv = 0; hurt(5);
+    expect(G.later.length).toBe(1);
+    G.hurtCd = 0; G.p.inv = 0; hurt(5);
+    expect(G.later.length).toBe(2);
+  });
+  it('Sur gros impact : 8 zombies touchés ou plus d’un coup', () => {
+    G.trigs = [{ id: 'combo', slots: [null, null, null] }];
+    for (let i = 0; i < 7; i++) { spawn('zombie', false, Math.cos(i) * 1.2, Math.sin(i) * 1.2); G.en[i].hp = 1e6 }
+    buildGrid();
+    castChain(G.main, 0, 0, 2.5, 1, { main: true });
+    expect(G.later.length).toBe(0);
+    spawn('zombie', false, 0.5, 0); G.en[7].hp = 1e6;
+    buildGrid();
+    castChain(G.main, 0, 0, 2.5, 1, { main: true });
+    expect(G.later.length).toBe(1);
+  });
+  it('Toutes les 3 frappes : une frappe sur trois', () => {
+    G.trigs = [{ id: 'every', slots: [null, null, null] }];
+    FIRE.main(G.main); FIRE.main(G.main);
+    expect(G.later.length).toBe(0);
+    FIRE.main(G.main);
+    expect(G.later.length).toBe(1);
+  });
+  it('Sur critique : un coup critique de la frappe lance une petite onde', () => {
+    G.trigs = [{ id: 'crit', slots: [null, null, null] }];
+    G.main.crit = 10; // chance plafonnée à 60 %
+    for (let i = 0; i < 12; i++) { spawn('zombie', false, Math.cos(i) * 1.2, Math.sin(i) * 1.2); G.en[i].hp = 1e6 }
+    buildGrid();
+    castChain(G.main, 0, 0, 2.5, 1, { main: true });
+    expect(G.later.length).toBeGreaterThan(0);
+  });
+  it("élite après 3:00 : cartouche de déclencheur ; au choix, 2 déclencheurs ; le 3e emplacement s'ouvre au niveau 15", () => {
+    G.t = 200;
+    const e1 = spawn('zombie', true, 5, 5); hit(e1, 1e9);
+    expect(G.chests[G.chests.length - 1].trig).toBe(true);
+    const e2 = spawn('zombie', true, 5, 5); hit(e2, 1e9);
+    expect(G.chests[G.chests.length - 1].trig).toBe(false); // le palier de 3:00 est déjà donné : coffre normal
+    const cards = trigCards();
+    expect(cards.length).toBe(2);
+    expect(cards[0].key).not.toBe(cards[1].key);
+    cards[0].apply();
+    expect(G.trigs.length).toBe(1);
+    expect(trigOpen()).toBe(2);
+    G.bag = ['echo', 'feu', 'glace'];
+    swapFrag({ z: 'bag', i: 0 }, { z: 'slot', i: 0, c: 1 });
+    expect(G.trigs[0].slots[0]).toBe('echo');
+    swapFrag({ z: 'bag', i: 0 }, { z: 'slot', i: 2, c: 1 });
+    expect(G.trigs[0].slots[2]).toBeNull(); // verrouillé avant le niveau 15
+    while (G.lvl < 15) addXP(G.need);
+    expect(trigOpen()).toBe(3);
   });
 });

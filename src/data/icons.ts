@@ -1,4 +1,5 @@
 import type { FragId } from './fragments';
+import type { TrigId } from './triggers';
 /** Icônes SVG pixel art des armes et babioles (chaînes pures, sans DOM). */
 const sv = (b: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="square" shape-rendering="crispEdges">${b}</svg>`;
@@ -28,9 +29,17 @@ export const FICON: Record<FragId, string> = {
   scission: sv('<rect x="9" y="2" width="6" height="6" fill="#29f0ff" stroke="#1a1022"/><rect x="2" y="15" width="6" height="6" fill="#29f0ff" stroke="#1a1022"/><rect x="16" y="15" width="6" height="6" fill="#29f0ff" stroke="#1a1022"/><path d="M12 9 V12 M12 12 L6 15 M12 12 L18 15" stroke="#f4ecff" stroke-width="2"/>'),
   inversion: sv('<path d="M2 12 H9 M6 8 L10 12 L6 16" stroke="#29f0ff" stroke-width="3"/><path d="M22 12 H15 M18 8 L14 12 L18 16" stroke="#29f0ff" stroke-width="3"/><rect x="11" y="10" width="2" height="4" fill="#f4ecff"/>'),
   surcharge: sv('<path d="M14 1 L5 13 H11 L9 23 L19 9 H13 Z" fill="#ffe14d" stroke="#1a1022"/>'),
-  surkill: sv('<rect x="2" y="5" width="11" height="10" rx="3" fill="#f4ecff" stroke="#1a1022"/><rect x="4" y="15" width="7" height="4" fill="#f4ecff" stroke="#1a1022"/><rect x="4" y="9" width="2" height="3" fill="#1a1022"/><rect x="9" y="9" width="2" height="3" fill="#1a1022"/><path d="M14 12 H21 M18 8 L22 12 L18 16" stroke="#ff2e88" stroke-width="3"/>'),
   feu: sv('<path d="M12 2 L16 8 L15 11 L18 9 L20 15 A8 7 0 0 1 4 15 L6 9 L9 12 L9 7 Z" fill="#ff8a1f" stroke="#1a1022"/><path d="M12 11 L15 16 A3.5 3.5 0 0 1 9 16 Z" fill="#ffe14d"/>'),
   foudre: sv('<path d="M14 1 L5 13 H11 L8 23 L20 9 H13 L17 1 Z" fill="#fff35c" stroke="#1a1022"/><rect x="2" y="4" width="2" height="2" fill="#9fd8ff"/><rect x="20" y="18" width="2" height="2" fill="#9fd8ff"/>'),
   glace: sv('<path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" stroke="#9fe8ff" stroke-width="3"/><path d="M9 3 L12 6 L15 3 M9 21 L12 18 L15 21" stroke="#ffffff" stroke-width="2"/><rect x="10" y="10" width="4" height="4" fill="#ffffff"/>'),
   boucle: sv('<path d="M7 8 H16 A5 5 0 0 1 16 18 H8 A5 5 0 0 1 6 9" stroke="#a23cf0" stroke-width="3"/><path d="M13 4 L17 8 L13 12" stroke="#a23cf0" stroke-width="3"/>'),
+};
+
+/** Icônes des déclencheurs. */
+export const TICON: Record<TrigId, string> = {
+  kill: sv('<rect x="2" y="5" width="11" height="10" rx="3" fill="#f4ecff" stroke="#1a1022"/><rect x="4" y="15" width="7" height="4" fill="#f4ecff" stroke="#1a1022"/><rect x="4" y="9" width="2" height="3" fill="#1a1022"/><rect x="9" y="9" width="2" height="3" fill="#1a1022"/><path d="M14 12 H21 M18 8 L22 12 L18 16" stroke="#ff2e88" stroke-width="3"/>'),
+  hurt: sv('<path d="M12 3 L20 6 V12 C20 17 16 20 12 22 C8 20 4 17 4 12 V6 Z" fill="#2a2140" stroke="#f4ecff" stroke-width="2"/><path d="M8 12 L11 15 L17 9" stroke="#ff2e88" stroke-width="3"/>'),
+  crit: sv('<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#ffe14d" stroke="#1a1022"/><rect x="11" y="6" width="2" height="8" fill="#1a1022"/><rect x="11" y="16" width="2" height="2" fill="#1a1022"/>'),
+  combo: sv('<circle cx="12" cy="12" r="9" stroke="#29f0ff" stroke-width="2"/><circle cx="12" cy="12" r="5" stroke="#f4ecff" stroke-width="2"/><rect x="10" y="10" width="4" height="4" fill="#ff2e88"/><path d="M2 2 L6 6 M22 2 L18 6 M2 22 L6 18 M22 22 L18 18" stroke="#f4ecff" stroke-width="2"/>'),
+  every: sv('<rect x="2" y="9" width="5" height="6" fill="#8f86a8"/><rect x="9.5" y="9" width="5" height="6" fill="#8f86a8"/><rect x="17" y="5" width="5" height="14" fill="#ffe14d" stroke="#1a1022"/>'),
 };

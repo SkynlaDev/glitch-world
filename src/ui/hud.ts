@@ -1,8 +1,8 @@
 import { mmss } from '../core/util';
 import { BAB, RAR } from '../data/game-data';
 import { FRAG } from '../data/fragments';
-import { FICON, ICON } from '../data/icons';
-import { G } from '../game/state';
+import { FICON, ICON, TICON } from '../data/icons';
+import { G, trigOpen } from '../game/state';
 import { $ } from './screens';
 
 function slots() {
@@ -30,6 +30,21 @@ function slots() {
     d.title = 'Fragments en réserve : à installer chez Hackintosh';
     d.innerHTML = `${FICON[G.bag[G.bag.length - 1]]}<b>${G.bag.length}</b>`;
     fs.append(d);
+  }
+  // Chaînes des déclencheurs : petite icône, puis leurs emplacements.
+  const ts = $('ftrigs');
+  ts.innerHTML = '';
+  for (const t of G.trigs) {
+    const r = document.createElement('div');
+    r.className = 'fslots ftrig';
+    r.innerHTML = `<span class="tic">${TICON[t.id]}</span>`;
+    t.slots.forEach((f, i) => {
+      const d = document.createElement('div');
+      d.className = 'fslot' + (i >= trigOpen() ? ' lock' : '');
+      if (f) { d.innerHTML = FICON[f]; d.style.borderColor = RAR[FRAG[f].r].c }
+      r.append(d);
+    });
+    ts.append(r);
   }
   const bs = $('babs');
   bs.innerHTML = '';

@@ -76,7 +76,6 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 | Scission | `split(3)` | Rare | L'onde devient 3 ondes de **50 % de la taille** de l'onde de base, dont les centres forment un triangle autour de Steven (pointe dans la direction où il regarde), à 0,5 × le rayon. Chaque onde passe par Steven et aucune ne dépasse la portée d'origine ; elles se recoupent deux à deux. Dégâts inchangés. Ce n'est pas un ×3 immédiat : tout est proportionnel au rayon, donc les bonus de portée (cartes, Perche, Gonflette) agrandissent les ondes et leurs chevauchements. 2 scissions = chaque onde se redivise (tourné de 60°) : 9 ondes de 25 % |
 | Inversion | `invert()` | Commun | Aspire au lieu de repousser |
 | Surcharge | `overclock()` | Peu commun | Dégâts ×1,6 ; cadence −25 % par Surcharge présente |
-| Sur kill → | `onKill:` | Épique | Coupe la chaîne : la suite part en petite onde (rayon ×0,5, dégâts ×0,6) là où un zombie meurt. Profondeur max 3, 30 ondes déclenchées max (recharge 20/s) |
 | Feu | `fire()` | Peu commun | **Élément.** Les zombies touchés brûlent 2 s : +50 % des dégâts du coup, en tics de 0,5 s (chiffres orange, sans son). La brûlure se rallume au lieu de se cumuler (la plus forte l'emporte) ; 2 Feu (ou Boucle devant) = brûlure ×2. L'onde prend le style feu |
 | Foudre | `shock()` | Peu commun | **Élément.** Chaque zombie touché lance un arc électrique sur le zombie le plus proche (2 u max), qui prend 40 % des dégâts (chiffres bleu pâle). 2 Foudre (ou Boucle devant) = arcs vers les 2 plus proches. L'onde prend le style foudre |
 | Glace | `freeze()` | Peu commun | **Élément.** Chaque zombie touché est **ralenti de 50 % pendant 2 s** (givre à ses pieds) et a **20 % de chance d'être gelé** (1 − 0,8ⁿ avec n Glace, soit 36 % avec 2) : enfermé 2 s dans un glaçon, immobile, sans recul ni dégâts de contact, et +25 % de dégâts subis de toutes les sources dès ce coup. Après le dégel, immunisé au gel 1,5 s. Le boss est ralenti mais pas gelé. Tous ces chiffres sont dans `CHILL` (`src/game/chain.ts`), prévus pour de futures **bénédictions** : chance de gel, durée du gel, gel du boss. L'onde prend le style glace |
@@ -98,6 +97,22 @@ Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : pale
 
 En mode test, le menu pause a un bouton « Style d'onde » pour passer de l'un à l'autre. Prochaine étape envisagée : particules dessinées avec PixelLab (16–32 px), après validation d'une description en français.
 
+## Déclencheurs (v0.4)
+La frappe a sa chaîne (5 emplacements). Les **déclencheurs** ne sont plus des fragments : chacun se débloque et arrive avec **sa propre chaîne** (3 emplacements, 2 ouverts, le 3e au niveau 15). Données : `src/data/triggers.ts`.
+
+| Déclencheur | Code | Événement | Onde (× la frappe, Gonflette comprise) | Build |
+|---|---|---|---|---|
+| Sur kill → | `onKill:` | un zombie meurt | là où il meurt, rayon ×0,5 (min 1,1 u), dégâts ×0,6 | Horde |
+| Sur coup reçu → | `onHurt:` | un zombie te touche (1 fois/s au plus) | autour de Steven, rayon ×1, dégâts ×1 | Tank |
+| Sur critique → | `onCrit:` | un coup critique | sur le zombie critiqué, rayon ×0,5, dégâts ×0,6 | Critique |
+| Sur gros impact → | `onCombo(8):` | la frappe touche 8 zombies ou plus | autour de Steven, rayon ×1,5, dégâts ×1 | Aspirateur |
+| Toutes les 3 frappes → | `every(3):` | une frappe sur 3 | au même endroit, rayon ×1, dégâts ×2,5 | Rythme |
+
+- **Seules les ondes de la frappe déclenchent** (échos, Scission et arcs de Foudre compris). Une onde de déclencheur n'en relance jamais : c'est le garde-fou contre l'explosion de puissance. Kill et critique puisent en plus dans le budget de 30 ondes (recharge 20/s).
+- **Élément** : une chaîne de déclencheur sans élément hérite de celui de la frappe (« héritée » dans le résumé) ; avec son propre élément, c'est le sien.
+- **Déblocage** : la première élite tuée après 3:00, puis après 6:00, lâche une **cartouche** (puce violette `</>`) au lieu d'un coffre. La ramasser propose 2 déclencheurs pas encore pris ; 2 déclencheurs max par partie.
+- **Atelier** : une ligne par chaîne (« Frappe → », puis chaque déclencheur), « ??? → » dit quand gagner le suivant. HUD : une mini-chaîne par déclencheur sous l'arme.
+
 ## Mode test
 Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). Pour essayer les combinaisons de fragments :
 - Hackintosh est là dès le départ et ne part jamais ; si on s'éloigne à plus de 14 u, il réapparaît à 7 u.
@@ -105,4 +120,5 @@ Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). P
 - Les 5 emplacements sont ouverts dès le début.
 - L'atelier montre un **catalogue** illimité : toucher un fragment du catalogue puis un emplacement y pose une copie ; reposer un fragment sur le catalogue le retire. Bouton « Tout retirer ».
 - « Rejouer » relance en mode test.
+- Atelier : ligne « Déclencheurs » pour activer ou retirer n'importe lequel des 5 ; leurs chaînes ont 3 emplacements ouverts.
 - Menu pause : bouton « Style d'onde » (Base, Feu, Foudre, Glace ; sert quand la chaîne n'a pas d'élément).

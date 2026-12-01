@@ -2,7 +2,7 @@ import { R, TAU, hyp, pick } from '../core/util';
 import { BOSS_TIME, HAMMER, MODE, UNLOCK, type EnemyType } from '../data/game-data';
 import { CARRIER, HACKER } from '../data/fragments';
 import { WAVE_LIFE } from '../data/wave-styles';
-import { chestCards, makeCards } from './cards';
+import { chestCards, makeCards, trigCards } from './cards';
 import { moveVector } from './input';
 import { G, bv, hooks, pSpeed, pickR, wDelay, type BossMove, type Enemy } from './state';
 import { FIRE } from './weapons';
@@ -232,6 +232,7 @@ export function update(dt: number) {
   }
   G.gfr = G.gfr.filter((f) => f.t >= 0);
   G.chainBudget = Math.min(30, G.chainBudget + 20 * dt);
+  if (G.hurtCd > 0) G.hurtCd -= dt;
 
   // Hacker : la jauge se remplit dans sa zone et retombe dehors ; pleine, elle ouvre l'atelier (le jeu se met en pause).
   const hk = G.hacker;
@@ -251,7 +252,8 @@ export function update(dt: number) {
   for (const c of G.chests) if (G.state === 'play' && hyp(c.x - p.x, c.y - p.y) < 0.9) {
     c.got = true;
     hooks.sfx('chest');
-    hooks.cards(chestCards(), "Coffre d'élite", 'Une babiole, rare ou mieux.', false);
+    if (c.trig) hooks.cards(trigCards(), 'Nouveau déclencheur', 'Choisis-en un : il arrive avec sa propre chaîne, à remplir chez Hackintosh.', false);
+    else hooks.cards(chestCards(), "Coffre d'élite", 'Une babiole, rare ou mieux.', false);
   }
   G.chests = G.chests.filter((c) => !c.got);
 
