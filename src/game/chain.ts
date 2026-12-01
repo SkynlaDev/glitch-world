@@ -19,16 +19,18 @@ export interface WaveSpec {
   /** Nombre d'ondes déclenchées par zombie tué (Boucle devant « Sur kill → »). */
   trig: number;
   /** Éléments : nombre de Feu (brûlure) et de Foudre (arcs) actifs ; style = dernier élément lu. */
-  burn: number; shock: number; style: WaveStyleId | null;
+  burn: number; shock: number; chill: number; style: WaveStyleId | null;
 }
 
 /** Feu : la brûlure inflige BURN.part × les dégâts de l'onde (× nombre de Feu) sur BURN.dur s, par tics. */
 export const BURN = { part: 0.5, dur: 2, tick: 0.5 };
 /** Foudre : chaque zombie touché lance un arc vers le plus proche (portée en u), qui prend part × les dégâts. */
 export const SHOCK = { part: 0.4, range: 2 };
+/** Glace : gel de dur s ; vitesse × slow par Glace (0,5 puis 0,25…) ; dégâts subis × vuln tant que gelé. */
+export const CHILL = { dur: 2, slow: 0.5, vuln: 1.25 };
 
 export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
-  const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1, burn: 0, shock: 0, style: null };
+  const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1, burn: 0, shock: 0, chill: 0, style: null };
   let rep = 1;
   for (let i = from; i < slots.length; i++) {
     const f = slots[i];
@@ -42,6 +44,7 @@ export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
       else if (f === 'surcharge') s.mult *= 1.6;
       else if (f === 'feu') { s.burn++; s.style = 'feu' }
       else if (f === 'foudre') { s.shock++; s.style = 'foudre' }
+      else if (f === 'glace') { s.chill++; s.style = 'glace' }
     }
     rep = 1;
   }
@@ -105,6 +108,8 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number,
     const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy) || 1;
     if (d >= p.r + e.r) return;
     const c = R() < wCrit(w), dd = c ? dm * wCritD(w) : dm;
+    // Glace : on gèle avant le coup, pour que ce coup profite déjà de la fragilité.
+    if (s.chill) { e.chillT = CHILL.dur; e.chillS = Math.min(e.chillS && e.chillT ? e.chillS : 1, CHILL.slow ** s.chill) }
     hit(e, dd, c); n++;
     touched.push(e);
     // Feu : la brûlure se rallume (la plus forte l'emporte), elle ne se cumule pas.
@@ -159,6 +164,7 @@ export function describeChain(slots: readonly (FragId | null)[]): string[] {
     if (s.pull) bits.push('aspire les zombies');
     if (s.burn) bits.push(s.burn > 1 ? `enflammée ×${s.burn}` : 'enflammée');
     if (s.shock) bits.push(s.shock > 1 ? `électrifiée (${s.shock} arcs)` : 'électrifiée');
+    if (s.chill) bits.push(s.chill > 1 ? `glacée ×${s.chill}` : 'glacée');
     if (s.echo) bits.push(`répétée ${s.echo} fois`);
     out.push(`${label} : ${bits.length ? bits.join(', ') : 'normale'}.`);
     if (s.payload < 0) break;

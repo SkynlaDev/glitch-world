@@ -2,6 +2,7 @@ import { R, TAU, hyp } from '../core/util';
 import { BOSSD, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
 import { FRAG, FRAG_IDS, SLOTS, type FragId } from '../data/fragments';
 import { rollR } from './cards';
+import { CHILL } from './chain';
 import { G, bv, hooks, settings, shake, taken, type Enemy, type Fx, type HitSrc } from './state';
 
 /* ---------- Grille spatiale (cellules de 2 u) ---------- */
@@ -59,6 +60,8 @@ export function hurt(d: number) {
 /** src = brûlure ou arc de foudre : sans son (ils sont trop nombreux), chiffre d'une autre couleur. */
 export function hit(e: Enemy, dmg: number, crit = false, src?: HitSrc) {
   if (e.dead) return;
+  // Gelé (fragment Glace) : plus fragile, quelle que soit la source du coup.
+  if (e.chillT && e.chillT > 0) dmg *= CHILL.vuln;
   e.hp -= dmg; e.hitT = 0;
   if (!src) hooks.sfx('hit');
   if (settings.showNums && G.nums.length < 60) G.nums.push({ x: e.x + (R() - 0.5) * 0.5, y: e.y - e.r * 2, v: Math.max(1, Math.round(dmg)), t: 0, crit, src });

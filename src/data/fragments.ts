@@ -2,7 +2,7 @@
    La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du précédent.
    Un déclencheur coupe la chaîne : tout ce qui est à sa droite part ailleurs (là où un zombie meurt). */
 
-export type FragId = 'echo' | 'scission' | 'inversion' | 'surcharge' | 'surkill' | 'boucle' | 'feu' | 'foudre';
+export type FragId = 'echo' | 'scission' | 'inversion' | 'surcharge' | 'surkill' | 'boucle' | 'feu' | 'foudre' | 'glace';
 export type FragFam = 'mod' | 'trig' | 'mult' | 'elem';
 
 export interface FragDef {
@@ -26,6 +26,8 @@ export const FRAG: Record<FragId, FragDef> = {
     d: "Élément : l'onde enflamme les zombies touchés, qui brûlent 2 s (+50 % des dégâts de l'onde)." },
   foudre: { id: 'foudre', n: 'Foudre', code: 'shock()', fam: 'elem', col: '#fff35c', r: 1,
     d: "Élément : chaque zombie touché lance un arc sur le zombie le plus proche (2 u max), qui prend 40 % des dégâts." },
+  glace: { id: 'glace', n: 'Glace', code: 'freeze()', fam: 'elem', col: '#9fe8ff', r: 1,
+    d: "Élément : les zombies touchés sont gelés 2 s : ralentis de 50 % et ils prennent +25 % de dégâts de toutes les sources." },
   boucle: { id: 'boucle', n: 'Boucle', code: 'loop(2)', fam: 'mult', col: '#a23cf0', r: 4,
     d: 'Le fragment suivant agit deux fois.' },
 };

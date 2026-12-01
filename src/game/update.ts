@@ -131,6 +131,7 @@ export function update(dt: number) {
       e.burnT -= dt; e.burnTick = (e.burnTick ?? BURN.tick) - dt;
       if (e.burnTick <= 0) { e.burnTick += BURN.tick; hit(e, (e.burnD ?? 0) * BURN.tick, false, 'burn'); if (e.dead) continue }
     }
+    if (e.chillT && e.chillT > 0 && (e.chillT -= dt) <= 0) e.chillS = 1;
     e.hitT += dt;
     const dx = p.x - e.x, dy = p.y - e.y, dist = hyp(dx, dy) || 1;
     let ux = dx / dist, uy = dy / dist, mv = 1;
@@ -143,7 +144,7 @@ export function update(dt: number) {
     } else if (e.type === 'fetard' && (e.cd -= dt) <= 0) { e.cd = 2.5; G.pud.push({ x: e.x, y: e.y, life: 4 }) }
     // Disque rayé : tout le monde recule pendant 3 s.
     if (G.rewind > 0 && !e.boss && e.type !== 'livreur') { ux = -dx / dist; uy = -dy / dist; mv = 1.2 }
-    const s = e.d.sp * 4 * (e.elite ? 0.9 : 1) * mv;
+    const s = e.d.sp * 4 * (e.elite ? 0.9 : 1) * mv * (e.chillT && e.chillT > 0 ? e.chillS ?? 1 : 1);
     e.x += (ux * s + e.kx) * dt; e.y += (uy * s + e.ky) * dt;
     e.kx *= 0.86; e.ky *= 0.86;
     // Trop loin : on le replace devant le joueur (les livreurs disparaissent).

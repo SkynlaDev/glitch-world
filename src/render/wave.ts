@@ -58,6 +58,8 @@ export function drawWave(f: Fx, cx: number, cy: number, S: number) {
       let off = 0;
       if (st.shape === 'wavy') off = Math.round(Math.sin(a * 9 + t * 25 + seed) * 1.3);
       else if (st.shape === 'jagged') off = Math.round((hash(Math.floor(a * 7), zig, seed) - 0.5) * 4);
+      // Glace : pics de cristal fixes, pointus (le bord avant monte de 3 pixels au centre du pic).
+      else if (st.shape === 'spiky') { const q = (a * 10 + seed) % 1, h = Math.max(0, 1 - Math.abs(q - 0.5) * 6); off = L < 2 ? Math.round(h * 3) : 0 }
       const rr = rl + off * P;
       cell(Math.cos(a) * rr, Math.sin(a) * rr * 0.6);
     }
@@ -71,13 +73,14 @@ export function drawWave(f: Fx, cx: number, cy: number, S: number) {
     if (tt <= 0) continue;
     const r0 = f.r * S * (0.55 + 0.45 * hash(i, 3, seed)), big = hash(i, 4, seed) < 0.3;
     const x0 = Math.cos(a) * r0, y0 = Math.sin(a) * r0 * 0.6;
-    if (st.bit === 'debris') {
+    if (st.bit === 'debris' || st.bit === 'shard') {
       // Éclat de bitume : part vers l'extérieur en cloche, retombe et disparaît.
       const v = 1.5 + 2 * hash(i, 5, seed), up = 2.5 + 2 * hash(i, 6, seed), z = up * tt - 14 * tt * tt;
       if (z < 0) continue;
       ctx.globalAlpha = 1; ctx.fillStyle = st.bits[i % st.bits.length]; ctx.beginPath();
       const x = x0 + Math.cos(a) * v * tt * S, y = y0 + Math.sin(a) * v * tt * S * 0.6 - z * S;
-      cell(x, y); cell(x + P, y); if (big) { cell(x, y - P); cell(x + P, y - P) }
+      if (st.bit === 'shard') { cell(x, y); cell(x, y - P); if (big) cell(x, y - 2 * P) } // éclat de glace : fin et vertical
+      else { cell(x, y); cell(x + P, y); if (big) { cell(x, y - P); cell(x + P, y - P) } }
       ctx.fill();
     } else if (st.bit === 'flame') {
       // Flammèche : monte en ondulant, passe du jaune au rouge sombre, rétrécit.
@@ -144,5 +147,25 @@ export function drawBurn(x: number, top: number, S: number, t: number, id: numbe
     const fy = top + P - ph * 3 * P;
     ctx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(ph * cols.length))];
     ctx.fillRect(Math.round(fx / P) * P, Math.round(fy / P) * P, P, ph < 0.5 ? 2 * P : P);
+  }
+}
+
+/** Zombie gelé (fragment Glace) : bloc de pics de glace aux pieds et éclats qui scintillent sur le corps. top = haut du sprite. */
+export function drawFrost(x: number, y: number, top: number, S: number, id: number, t: number) {
+  const P = waveP(S), [white, pale, blue] = WAVE_STYLES.glace.bits, sn = (v: number) => Math.round(v / P) * P;
+  // Pics aux pieds : hauteurs fixes par zombie (1 à 4 pixels), bleu foncé à la base, pâle au sommet.
+  for (let i = -3; i <= 3; i++) {
+    const hgt = 1 + Math.floor(hash(id, i, 7) * (4 - Math.abs(i) * 0.7));
+    for (let k = 0; k < hgt; k++) {
+      ctx.fillStyle = k === hgt - 1 ? white : k === 0 ? blue : pale;
+      ctx.fillRect(sn(x + i * P), sn(y - k * P), P, P);
+    }
+  }
+  // Éclats sur le corps : chacun s'allume à son tour.
+  for (let i = 0; i < 5; i++) {
+    if ((t * 4 + hash(id, i, 3)) % 1 > 0.6) continue;
+    const fx = x + (hash(id, i, 1) - 0.5) * (y - top) * 0.6, fy = top + (y - top) * (0.2 + 0.7 * hash(id, i, 2));
+    ctx.fillStyle = i % 2 ? white : pale;
+    ctx.fillRect(sn(fx), sn(fy), P, P);
   }
 }

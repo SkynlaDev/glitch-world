@@ -4,7 +4,7 @@ import { bCard, chestCards, makeCards, rollR } from '../src/game/cards';
 import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
 import { addXP, buildGrid, hit, rollFrag, spawn, takeFrag } from '../src/game/world';
-import { BURN, castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
+import { BURN, CHILL, castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
 import { FRAG, SLOTS } from '../src/data/fragments';
 
@@ -327,6 +327,28 @@ describe('fragments de code', () => {
     expect(1e6 - b.hp).toBeCloseTo(4);
     expect(G.fx.some((f) => f.k === 'bolt')).toBe(true);
     expect(describeChain(G.slots)).toEqual(['Onde : électrifiée.']);
+  });
+  it('Glace : gèle 2 s, ralentit de moitié, et le zombie prend +25 % de dégâts (dès ce coup)', () => {
+    G.en.length = 0; G.fx.length = 0;
+    G.slots = ['glace', null, null, null, null];
+    expect(compile(G.slots)).toMatchObject({ chill: 1, style: 'glace' });
+    spawn('zombie', false, 2, 0);
+    const z = G.en[0]; z.hp = z.max = 1e6;
+    G.main.crit = -1;
+    buildGrid();
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    expect(1e6 - z.hp).toBeCloseTo(10 * CHILL.vuln);
+    expect(z.chillS).toBe(0.5);
+    // Il avance deux fois moins vite qu'un zombie normal placé de l'autre côté.
+    spawn('zombie', false, -6, 0);
+    const n = G.en[1]; n.hp = 1e6;
+    z.x = 6; z.kx = z.ky = 0;
+    G.state = 'play'; G.nextCarrier = G.nextHacker = 1e9; G.p.hp = G.p.maxhp = 1e9; G.main.t = 99;
+    for (let i = 0; i < 30; i++) update(1 / 60);
+    expect((6 - z.x) / (n.x + 6)).toBeCloseTo(0.5, 1);
+    for (let i = 0; i < 60 * 2; i++) update(1 / 60);
+    expect(z.chillT).toBeLessThanOrEqual(0);
+    expect(z.chillS).toBe(1);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([

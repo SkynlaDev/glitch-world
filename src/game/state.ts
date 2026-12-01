@@ -19,6 +19,8 @@ export interface Enemy {
   carry?: boolean;
   /** Brûlure (fragment Feu) : temps restant, dégâts par seconde, prochain tic. */
   burnT?: number; burnD?: number; burnTick?: number;
+  /** Gel (fragment Glace) : temps restant et force du ralentissement (0,5 = −50 % de vitesse). */
+  chillT?: number; chillS?: number;
 }
 export interface Projectile { x: number; y: number; vx: number; vy: number; life: number; dm: number; pierce: number; hs: Set<Enemy> }
 export interface EnemyShot { x: number; y: number; vx: number; vy: number; life: number }

@@ -1,16 +1,16 @@
 /* Styles d'onde : palette, forme du bord, particules et trace au sol.
    Un futur fragment élémentaire (feu, foudre…) ne fera que choisir le style ; le dessin ne change pas. */
 
-export type WaveStyleId = 'base' | 'feu' | 'foudre';
+export type WaveStyleId = 'base' | 'feu' | 'foudre' | 'glace';
 
 export interface WaveStyle {
   id: WaveStyleId; n: string;
   /** Bord avant (1 pixel), bande principale (2 pixels), traînée tramée vers l'intérieur (3 pixels). */
   edge: string; core: string; trail: string;
   /** Forme du bord : lisse, ondulé (flammes) ou en zigzag qui change sans arrêt (éclairs). */
-  shape: 'smooth' | 'wavy' | 'jagged';
+  shape: 'smooth' | 'wavy' | 'jagged' | 'spiky';
   /** Particules semées le long de l'anneau, et leurs couleurs (de la plus vive à la plus éteinte). */
-  bit: 'debris' | 'flame' | 'spark'; bits: string[];
+  bit: 'debris' | 'flame' | 'spark' | 'shard'; bits: string[];
   /** Flash au centre à l'impact, et lueur des fissures au sol. */
   flash: string; crack: string;
 }
@@ -30,6 +30,11 @@ export const WAVE_STYLES: Record<WaveStyleId, WaveStyle> = {
   foudre: {
     id: 'foudre', n: 'Foudre', edge: '#ffffff', core: '#fff35c', trail: '#6fb8ff', shape: 'jagged',
     bit: 'spark', bits: ['#ffffff', '#fff35c', '#9fd8ff'], flash: '#ffffff', crack: '#9fd8ff',
+  },
+  // Glace : bord net hérissé de pics de cristal, éclats de glace qui volent, givre bleu au sol.
+  glace: {
+    id: 'glace', n: 'Glace', edge: '#ffffff', core: '#9fe8ff', trail: '#3a7bd5', shape: 'spiky',
+    bit: 'shard', bits: ['#ffffff', '#bff4ff', '#6fc3ff'], flash: '#e8fbff', crack: '#bff4ff',
   },
 };
 export const WAVE_IDS = Object.keys(WAVE_STYLES) as WaveStyleId[];

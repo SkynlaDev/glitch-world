@@ -7,7 +7,7 @@ import { SPR, type Sprite } from './sprites';
 import { drawHackintosh, hackintoshReady } from './hackintosh';
 import { drawSteven, stevenReady } from './steven';
 import { drawZombie } from './zombies';
-import { drawBolt, drawBurn, drawWave } from './wave';
+import { drawBolt, drawBurn, drawFrost, drawWave } from './wave';
 import { WAVE_STYLES } from '../data/wave-styles';
 import { ctx, pat, view } from './view';
 
@@ -286,6 +286,7 @@ function drawEnemy(e: Enemy, x: number, y: number) {
     const h = drawZombie(e, x, y, e.elite ? 1.3 : 1, white);
     if (h && e.carry) drawChip(x, y - h - 0.45 * S + Math.sin(G.t * 5) * 2, 0.36 * S, '#ff2e88');
     if (h && e.burnT && e.burnT > 0) drawBurn(x, y - h, S, G.t, e.id);
+    if (h && e.chillT && e.chillT > 0) drawFrost(x, y, y - h, S, e.id, G.t);
     if (h) {
       if (e.hitT < 2) {
         const w = e.r * 2 * S, top = y - h - 4;
