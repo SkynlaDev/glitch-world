@@ -49,46 +49,75 @@ export function showCards(list: Card[], t: string, s: string, reroll: boolean) {
 function buildList() {
   const ul = document.createElement('ul');
   ul.className = 'build';
-  const add = (ic: string, txt: string) => {
+  const head = (txt: string) => { const li = document.createElement('li'); li.className = 'bh'; li.textContent = txt; ul.append(li) };
+  const add = (ic: string, txt: string, cls = '') => {
     const li = document.createElement('li');
+    if (cls) li.className = cls;
     li.innerHTML = ic;
     const sp = document.createElement('span');
     sp.textContent = txt; li.append(sp); ul.append(li);
   };
+  head('Arme');
   for (const w of [G.main, G.sec]) {
     if (!w) continue;
     const d = WD[w.id], sp = Object.entries(w.sp).map(([k, v]) => (k === 'count' ? `${v} ${d.sp[0].n}s` : d.sp.find((x) => x.k === k)!.n));
     add(ICON[w.id], `${d.n} niv ${w.lv} : ${fmt(wDmg(w))} dégâts toutes les ${fmt(wDelay(w))} s, ${d.zl} ${fmt(wZone(w))} u · critique ${fmt(wCrit(w) * 100)} % ×${fmt(wCritD(w))}${sp.length ? ' · ' + sp.join(', ') : ''}${w.over ? ` · débordement +${fmt(w.over * 100)} %` : ''}`);
   }
-  for (const f of G.slots) if (f) add(FICON[f], `Fragment ${FRAG[f].n} (${FRAG[f].code})`);
-  for (const t of G.trigs) add(TICON[t.id], `Déclencheur ${TRIG[t.id].n} (${TRIG[t.id].code})`);
-  if (G.slots.some(Boolean) || G.trigs.length) add(FICON.boucle, describeChains().join(' '));
-  for (const b of BAB) if (bv(b.id)) add(ICON[b.id], `${b.n} niv ${G.babN[b.id]} : ${b.d(bv(b.id), bv(b.id))}`);
+  // Chaînes : une ligne par chaîne, avec ses fragments en icônes.
+  head('Chaînes');
+  const lines = describeChains(), chains = [G.slots, ...G.trigs.map((t) => t.slots)];
+  lines.forEach((l, i) => {
+    const icons = chains[i].filter(Boolean).map((f) => FICON[f!]).join('') || '<span class="em">vide</span>';
+    add(i ? TICON[G.trigs[i - 1].id] : ICON.main, l, 'chain');
+    ul.lastElementChild!.insertAdjacentHTML('beforeend', `<span class="ci">${icons}</span>`);
+  });
+  if (G.bag.length) add(FICON[G.bag[0]], `${G.bag.length} fragment${G.bag.length > 1 ? 's' : ''} en réserve, à installer chez Hackintosh`);
+  if (BAB.some((b) => bv(b.id))) {
+    head('Babioles');
+    for (const b of BAB) if (bv(b.id)) add(ICON[b.id], `${b.n} niv ${G.babN[b.id]} : ${b.d(bv(b.id), bv(b.id))}`);
+  }
   return ul;
+}
+
+/** Réglages en interrupteurs (son, chiffres de dégâts) : séparés des actions, ils ne ferment pas la pause. */
+function settingsRow(redraw: () => void) {
+  const row = document.createElement('div');
+  row.className = 'sets';
+  const tog = (label: string, on: boolean, fn: () => void) => {
+    const b = document.createElement('button');
+    b.className = 'tog' + (on ? ' on' : '');
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on));
+    b.innerHTML = `<span class="sw"></span><span></span>`;
+    b.lastElementChild!.textContent = label;
+    b.onclick = () => { fn(); redraw() };
+    row.append(b);
+  };
+  tog('Son', audio.on, () => setSound(!audio.on));
+  tog('Chiffres de dégâts', settings.showNums, () => { settings.showNums = !settings.showNums });
+  return row;
 }
 
 export function pause() {
   if (!G || G.state !== 'play') return;
   G.state = 'pause';
-  $('cards').innerHTML = '';
-  $('cards').classList.remove('menu');
-  $('cards').append(buildList());
-  overlay('Pause', `${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués`, [
-    ['Reprendre', resume, true],
-    ['Écran titre', menu],
-    [`Son : ${audio.on ? 'oui' : 'non'}`, () => { setSound(!audio.on); G.state = 'play'; pause() }],
-    [`Chiffres de dégâts : ${settings.showNums ? 'oui' : 'non'}`, () => { settings.showNums = !settings.showNums; G.state = 'play'; pause() }],
-    ...(G.test ? [['Test : zombie chromatique', () => { spawnChroma(); resume() }] as Btn] : []),
-    ...(G.test ? [[`Style d'onde : ${WAVE_STYLES[G.wstyle].n}`, () => {
-      G.wstyle = WAVE_IDS[(WAVE_IDS.indexOf(G.wstyle) + 1) % WAVE_IDS.length]; G.state = 'play'; pause();
-    }] as Btn] : []),
+  const box = $('cards');
+  box.innerHTML = '';
+  box.classList.remove('menu');
+  const redraw = () => { G.state = 'play'; pause() };
+  box.append(settingsRow(redraw), buildList());
+  const btns: Btn[] = [['Reprendre', resume, true], ['Écran titre', menu]];
+  // Outils de test : seulement en mode test.
+  if (G.test) btns.push(
+    ['Test : zombie chromatique', () => { spawnChroma(); resume() }],
+    [`Style d'onde : ${WAVE_STYLES[G.wstyle].n}`, () => { G.wstyle = WAVE_IDS[(WAVE_IDS.indexOf(G.wstyle) + 1) % WAVE_IDS.length]; redraw() }],
     ['Test : aller à 9:30', () => {
       G.t = Math.max(G.t, 570);
       for (const k of Object.keys(G.nx) as (keyof typeof UNLOCK)[]) G.nx[k] = Math.min(G.nx[k], 570);
       G.nextElite = Math.max(G.nextElite, 600);
       resume();
     }],
-  ]);
+  );
+  overlay('Pause', `${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués`, btns);
 }
 /* ---------- Atelier du hacker ---------- */
 let sel: FragPos | null = null;
@@ -225,7 +254,14 @@ export function menu() {
   else row('Déblocage', h.lock!);
   box.append(f);
   overlay('GlitchWorld', MODE.boss ? "Choisis ton avatar. La rue des boîtes de nuit t'attend : survis 10 minutes et bats DJ Overflow." : "Choisis ton avatar. La rue des boîtes de nuit grouille de zombies : tiens 10 minutes.", h.on ? [['Incarner', () => start(), true], ['Mode test', () => start(true)]] : [],
-    "Mobile : pose le pouce n'importe où et glisse. PC : ZQSD, WASD ou flèches, 1 2 3 pour les cartes, Échap pour la pause. Manette : stick ou croix pour bouger et choisir, A pour valider, B pour revenir, Start pour la pause. Glitchs, hacker et marchand arrivent dans une prochaine version.");
+    controlsHint());
+}
+
+/** Aide aux contrôles de l'appareil utilisé : manette branchée, écran tactile, ou clavier. */
+function controlsHint(): string {
+  if (navigator.getGamepads?.().some(Boolean)) return 'Manette : stick ou croix pour bouger et choisir, A pour valider, B pour revenir, Start pour la pause.';
+  if (matchMedia('(pointer: coarse)').matches) return "Pose le pouce n'importe où et glisse pour bouger. Steven frappe tout seul. Bouton II pour la pause.";
+  return 'ZQSD, WASD ou flèches pour bouger : Steven frappe tout seul. 1 2 3 pour les cartes, Échap ou P pour la pause.';
 }
 
 export function start(test = false) {

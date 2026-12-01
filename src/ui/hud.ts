@@ -1,5 +1,5 @@
 import { mmss } from '../core/util';
-import { BAB, RAR } from '../data/game-data';
+import { BAB, MODE, RAR } from '../data/game-data';
 import { FRAG } from '../data/fragments';
 import { FICON, ICON, TICON } from '../data/icons';
 import { G, trigOpen } from '../game/state';
@@ -8,7 +8,8 @@ import { $ } from './screens';
 function slots() {
   const ws = $('wslots');
   ws.innerHTML = '';
-  for (const w of [G.main, G.sec]) {
+  // La case de l'arme secondaire n'apparaît que si ce mode est actif.
+  for (const w of MODE.secondary || G.sec ? [G.main, G.sec] : [G.main]) {
     const d = document.createElement('div');
     d.className = 'slot w';
     d.innerHTML = w ? `${ICON[w.id]}<b>${w.lv}</b>` : '';
@@ -62,7 +63,18 @@ export function hud(fps: number) {
   $('hl').textContent = `NIV ${G.lvl}`;
   $('hx').style.width = `${Math.min(100, (G.xp / G.need) * 100)}%`;
   $('hk').innerHTML = `<span class="sk">${ICON.skull}</span>${G.kills}`;
-  $('hf').textContent = `${Math.round(fps)} i/s · ${G.en.length} ennemis`;
+  // Images par seconde : seulement en mode test.
+  $('hf').classList.toggle('hide', !G.test);
+  if (G.test) $('hf').textContent = `${Math.round(fps)} i/s · ${G.en.length} ennemis`;
+  // PV : barre en haut à gauche, qui pulse sous 30 %.
+  const p = G.p, r = Math.max(0, p.hp / p.maxhp);
+  $('hpi').style.width = `${r * 100}%`;
+  $('hpt').textContent = `${Math.ceil(Math.max(0, p.hp))} / ${Math.round(p.maxhp)}`;
+  $('hpb').classList.toggle('low', r < 0.3);
+  // Notification (fragment ramassé, hacker arrivé…) : sous le chrono, elle s'efface en douceur.
+  const ts = $('toast'), bn = G.banner;
+  if (bn && bn.txt !== ts.textContent) ts.textContent = bn.txt;
+  ts.classList.toggle('show', !!bn && bn.t > 0.3);
   const b = G.boss;
   $('bb').classList.toggle('hide', !b);
   if (b) $('bbi').style.width = `${Math.max(0, (b.hp / b.max) * 100)}%`;

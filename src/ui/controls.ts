@@ -7,6 +7,8 @@ export function bindControls() {
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys.add(k);
+    // Atelier du hacker : Échap ou Entrée le referment (bouton Terminer).
+    if (G?.state === 'hack' && (k === 'escape' || k === 'enter')) { ($('ovb').firstElementChild as HTMLElement | null)?.click(); return }
     if (k === 'escape' || k === 'p') togglePause();
     if (G?.state === 'cards' && '123'.includes(k)) {
       const b = $('cards').children[+k - 1] as HTMLElement | undefined;

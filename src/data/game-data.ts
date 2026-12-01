@@ -82,7 +82,7 @@ export interface Hero {
 }
 export const HEROES: Hero[] = [
   { id: 'steven', n: 'Steven « Go Muscu »', r: 0, on: 1, sprite: 'steven', portrait: 'art/steven/portrait.png', hp: 120, spd: '0,9',
-    arme: 'Haltère Ego : onde de choc autour de lui. 18 dégâts, toutes les 1,6 s, rayon 2,5 u.',
+    arme: 'Haltère Ego : onde de choc autour de lui. 10 dégâts, toutes les 1,6 s, rayon 2,5 u.',
     pas: "Gonflette : chaque ennemi touché donne +2 % de rayon et +1 % de dégâts, jusqu'à 25 cumuls. Ils retombent après 3 s sans toucher." },
   { id: 'maya', n: 'Maya', r: 3, sprite: 'fetard', lock: 'Survivre 5 min' },
   { id: 'bounce', n: 'Mister Bounce', r: 2, sprite: 'livreur', lock: 'Tuer 300 ennemis' },

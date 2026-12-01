@@ -7,7 +7,22 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:22px/1.2 VT323,ui-monospace,monospace}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 img.px{image-rendering:pixelated}
-#hud{position:fixed;left:0;right:0;top:0;padding:max(6px,env(safe-area-inset-top)) 10px 0;pointer-events:none;text-shadow:0 2px 0 #000}
+/* --k = échelle de l'interface, calculée d'après la fenêtre (1 sur téléphone, jusqu'à 1,6 sur grand écran). */
+:root{--k:1}
+#hud{position:fixed;left:0;right:0;top:0;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;text-shadow:0 2px 0 #000;zoom:var(--k)}
+:root{--kp:1}
+.panel{zoom:var(--kp)}
+.hl{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+/* Barre de PV du HUD : rouge sur fond sombre, chiffres dessus ; elle pulse quand il reste moins de 30 %. */
+.hpb{position:relative;width:min(160px,34vw);height:16px;background:#3a0f1c;border:3px solid #000;box-shadow:0 0 0 2px var(--pan2)}
+.hpb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#7dff9f,#2fbf5c);transition:width .2s}
+.hpb span{position:absolute;inset:-2px 0 0 6px;font:700 10px Silkscreen,monospace;z-index:1}
+.hpb.low i{background:linear-gradient(#ff7d9a,#d0344f)}.hpb.low{animation:low .5s steps(2) infinite}
+@keyframes low{50%{box-shadow:0 0 0 2px var(--mag),0 0 12px var(--mag)}}
+/* Notification : sous le chrono, retour à la ligne, glisse et s'efface. */
+#toast{position:absolute;left:50%;top:calc(max(6px,env(safe-area-inset-top)) + 64px);transform:translate(-50%,-6px);width:max-content;max-width:min(520px,calc(100vw / var(--k) - 40px));padding:8px 14px;background:#0b0712e6;border:3px solid #000;box-shadow:0 0 0 2px var(--cy),0 0 18px #29f0ff55;border-radius:8px;font:700 13px/1.3 Silkscreen,monospace;text-align:center;color:var(--ink);text-shadow:-1px 0 var(--mag),1px 0 var(--cy);opacity:0;transition:opacity .3s,transform .3s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast:empty{display:none}
 .xpb{position:relative;height:20px;background:#0b0712;border:3px solid #000;box-shadow:0 0 0 2px var(--pan2)}
 .xpb i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#5ff6ff,#1bb7d6)}
 .xpb span{position:absolute;left:8px;top:-1px;font:700 13px Silkscreen,monospace;z-index:1}
@@ -47,6 +62,15 @@ img.px{image-rendering:pixelated}
 #pad{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 14px;background:var(--pan);border:3px solid #000;border-radius:8px;box-shadow:0 0 0 2px var(--cy);font:700 13px Silkscreen,monospace;pointer-events:none;transition:opacity .4s}
 .build{list-style:none;padding:0;margin:0 auto 10px;max-width:660px;text-align:left;font-size:20px;grid-column:1/-1}
 .build li{display:flex;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid #ffffff14}.build svg{width:28px;height:28px;flex:none}
+.build li.bh{font:700 12px Silkscreen,monospace;color:var(--cy);border:0;padding:12px 0 2px;letter-spacing:1px}
+.build li>span:not(.ci){flex:1}.build .ci{display:flex;gap:3px;margin-left:auto}.build .ci svg{width:22px;height:22px}.build .em{opacity:.4;font-size:16px}.build li>img{width:28px;height:28px;flex:none;image-rendering:pixelated}
+/* Réglages en interrupteurs (pause). */
+.sets{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 auto 4px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;background:var(--pan);color:var(--ink);border:3px solid var(--pan2);border-radius:8px;font:700 12px Silkscreen,monospace;cursor:pointer}
+.tog .sw{position:relative;width:34px;height:18px;background:#0b0712;border:2px solid #4a3f66;border-radius:10px}
+.tog .sw::after{content:'';position:absolute;left:2px;top:2px;width:10px;height:10px;background:#8f86a8;border-radius:50%;transition:left .15s}
+.tog.on .sw{border-color:var(--cy)}.tog.on .sw::after{left:18px;background:var(--cy)}
+.tog:focus-visible,.tog.gp-focus{outline:3px solid var(--yl);outline-offset:3px}
 .note{font-size:18px;opacity:.6;margin-top:10px}
 .roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px auto 14px;max-width:720px;grid-column:1/-1}
 .hero{--rc:#b8b8c8;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;background:var(--pan);border:3px solid var(--rc);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 0 0 3px #000}
@@ -80,8 +104,8 @@ img.px{image-rendering:pixelated}
 .finfo{background:var(--pan);border:3px solid var(--pan2);border-radius:8px;padding:10px 14px;text-align:left;min-height:64px}
 .finfo strong{font:700 15px Silkscreen,monospace}.finfo code{color:var(--cy);font-size:18px}.finfo p{margin:4px 0 0}.finfo .hint{opacity:.6;font-size:18px}
 .fres{list-style:none;margin:0;padding:0;text-align:left;font-size:19px;color:var(--yl)}
-@media(max-width:600px),(max-height:500px){.fs{width:58px;height:58px;font-size:8px}.fs svg{width:28px;height:28px}.fl{min-width:100%}.frow{gap:6px}}
-@media(max-width:600px){#cards{grid-template-columns:1fr}.roster{gap:8px}.hero{padding:8px 2px}.hero img{width:48px;height:48px}.hero span{font-size:13px}.fiche{grid-template-columns:64px 1fr;padding:12px}.fiche img{width:64px;height:64px;padding:4px}.fiche dl{font-size:18px}#hf{display:none}.slots{max-width:150px}}
+@media(max-width:600px),(max-height:500px){.fs .rb{display:none}.fs{width:58px;height:58px;font-size:8px}.fs svg{width:28px;height:28px}.fl{min-width:100%}.frow{gap:6px}}
+@media(max-width:600px){#toast{top:30vh;font-size:12px}#cards{grid-template-columns:1fr}.roster{gap:8px}.hero{padding:8px 2px}.hero img{width:48px;height:48px}.hero span{font-size:13px}.fiche{grid-template-columns:64px 1fr;padding:12px}.fiche img{width:64px;height:64px;padding:4px}.fiche dl{font-size:18px}#hf{display:none}.slots{max-width:150px}}
 /* Téléphone (portrait ou paysage) : cartes et fiches compactes. */
 @media(max-width:600px),(max-height:500px){
  body{font-size:19px}
@@ -109,5 +133,19 @@ img.px{image-rendering:pixelated}
  .panel>p{font-size:16px;margin-bottom:6px}
  .menu .fiche dl{font-size:14px;line-height:1.05}
  #ov .btn{min-height:40px;margin:2px 4px}
+}
+/* Pause en paysage téléphone : le récapitulatif passe sur deux colonnes pour que les boutons restent visibles. */
+@media(max-height:500px) and (orientation:landscape){
+ .build{columns:2;column-gap:24px;max-width:none;font-size:15px}.build li{break-inside:avoid;padding:2px 0}.build li.bh{padding-top:6px}
+ .build svg,.build li>img{width:22px;height:22px}.build .ci svg{width:16px;height:16px}
+ .sets .tog{min-height:40px}
+}
+/* Atelier en paysage téléphone : les chaînes à gauche, réserve, infos et résumé à droite. */
+@media(max-height:500px) and (orientation:landscape){
+ .hack{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-auto-flow:row dense;column-gap:18px;row-gap:8px;max-width:none}
+ .hack>.frow.chain{grid-column:1}.hack>:not(.chain){grid-column:2}
+ .hack .fl{min-width:0;width:100%}
+ .hack .fs{width:52px;height:52px}.hack .fs svg{width:24px;height:24px}
+ .finfo{min-height:0;padding:6px 10px}.finfo p,.fres{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}}

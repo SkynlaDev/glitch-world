@@ -22,6 +22,12 @@ function resize() {
   ctx.setTransform(d, 0, 0, d, 0, 0);
   ctx.imageSmoothingEnabled = false;
   view.S = short / unitsOnShortSide(short);
+  // Échelle de l'interface (HUD, menus) : 1 sur téléphone, jusqu'à 1,6 sur grand écran.
+  // Les menus doivent tenir en hauteur sans défiler : leur échelle suit surtout la hauteur.
+  const k = Math.max(1, Math.min(1.6, view.W / 900, view.H / 620));
+  const kp = Math.max(1, Math.min(1.5, view.W / 1000, view.H / 780));
+  document.documentElement.style.setProperty('--k', k.toFixed(3));
+  document.documentElement.style.setProperty('--kp', kp.toFixed(3));
 }
 new ResizeObserver(resize).observe(cv);
 resize();

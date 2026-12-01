@@ -208,13 +208,6 @@ export function draw() {
     ctx.fillStyle = '#000'; ctx.fillText(nm, X(G.boss.x) - tw / 2 + 2, ty + 2);
     ctx.fillStyle = '#ffe14d'; ctx.fillText(nm, X(G.boss.x) - tw / 2, ty);
   }
-  if (G.banner) {
-    ctx.font = `700 ${Math.max(18, S * 0.7)}px ${FONT_T}`;
-    const t = G.banner.txt, tw = ctx.measureText(t).width, x = W / 2 - tw / 2, y = H * 0.32;
-    ctx.fillStyle = '#29f0ff'; ctx.fillText(t, x - 3, y);
-    ctx.fillStyle = '#ff2e88'; ctx.fillText(t, x + 3, y);
-    ctx.fillStyle = '#fff'; ctx.fillText(t, x, y);
-  }
   // Joystick flottant.
   const js = input.js;
   if (js) {
