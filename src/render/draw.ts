@@ -304,6 +304,8 @@ function drawEnemy(e: Enemy, x: number, y: number) {
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
   dS(sp, x, y - bob, px, fl, white);
+  // Glaçon (fragment Glace) : aussi sur le boss et les ennemis spéciaux.
+  if (e.chillT && e.chillT > 0) drawIceBlock(x, y, y - bob - sp.h * px * 1.25, S, e.id, G.t, e.chillT);
   if (e.hitT < 2 && !e.boss) {
     const w = e.r * 2 * S, top = y - sp.h * px * 1.25 - 4;
     ctx.fillStyle = '#000'; ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, 6);

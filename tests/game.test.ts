@@ -3,7 +3,7 @@ import { BOSSD, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-dat
 import { bCard, chestCards, makeCards, rollR } from '../src/game/cards';
 import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
-import { addXP, buildGrid, hit, rollFrag, spawn, takeFrag } from '../src/game/world';
+import { addXP, buildGrid, hit, rollFrag, spawn, spawnBoss, takeFrag } from '../src/game/world';
 import { BURN, CHILL, castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
 import { FRAG, SLOTS } from '../src/data/fragments';
@@ -355,6 +355,15 @@ describe('fragments de code', () => {
     buildGrid();
     castChain(G.main, z.x, z.y, 0, 0, 2.5, 10, true);
     expect(z.chillT).toBeLessThanOrEqual(0);
+  });
+  it('Glace : le boss aussi se retrouve dans un glaçon', () => {
+    G.en.length = 0;
+    G.slots = ['glace', null, null, null, null];
+    spawnBoss();
+    const b = G.boss!; b.x = 1; b.y = 0;
+    buildGrid();
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    expect(b.chillT).toBe(CHILL.dur);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([

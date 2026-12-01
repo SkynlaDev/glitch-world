@@ -111,7 +111,8 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number,
     if (d >= p.r + e.r) return;
     const c = R() < wCrit(w), dd = c ? dm * wCritD(w) : dm;
     // Glace : on gèle avant le coup, pour que ce coup profite déjà de la fragilité.
-    if (s.chill && !e.boss && !(e.chillT && e.chillT > 0) && !(e.chillCd && e.chillCd > 0)) {
+    // Le boss aussi : c'est tout l'intérêt d'un build Glace.
+    if (s.chill && !(e.chillT && e.chillT > 0) && !(e.chillCd && e.chillCd > 0)) {
       e.chillT = CHILL.dur + (s.chill - 1); e.kx = e.ky = 0;
     }
     hit(e, dd, c); n++;
