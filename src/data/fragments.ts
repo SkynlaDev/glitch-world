@@ -15,7 +15,7 @@ export const FRAG: Record<FragId, FragDef> = {
   echo: { id: 'echo', n: 'Écho', code: 'echo()', fam: 'mod', col: '#29f0ff', w: 22,
     d: "L'onde se répète 0,4 s plus tard au même endroit." },
   scission: { id: 'scission', n: 'Scission', code: 'split(3)', fam: 'mod', col: '#29f0ff', w: 22,
-    d: "L'onde se divise en 3 ondes plus petites autour du point d'impact." },
+    d: "L'onde se fractionne en 3 vagues de plus en plus larges, sans dépasser ta portée. Un zombie collé à toi prend les 3." },
   inversion: { id: 'inversion', n: 'Inversion', code: 'invert()', fam: 'mod', col: '#29f0ff', w: 18,
     d: "L'onde aspire les zombies vers son centre au lieu de les repousser." },
   surcharge: { id: 'surcharge', n: 'Surcharge', code: 'overclock()', fam: 'mod', col: '#ffe14d', w: 18,
