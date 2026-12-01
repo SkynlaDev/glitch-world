@@ -5,6 +5,7 @@ import './style.css';
 import { play, unlock } from './audio/sfx';
 import { G, hooks } from './game/state';
 import { update } from './game/update';
+import { spawn } from './game/world';
 import { draw, drawMenuBg } from './render/draw';
 import { bindControls } from './ui/controls';
 import { bindGamepad, pollGamepad } from './ui/gamepad';
@@ -40,4 +41,5 @@ Object.assign(window, {
   __G: () => G,
   __step: (n: number, dt = 1 / 60) => { for (let i = 0; i < n && G.state === 'play'; i++) update(dt) },
   __start: (test = false) => start(test),
+  __spawn: spawn,
 });

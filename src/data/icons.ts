@@ -29,5 +29,7 @@ export const FICON: Record<FragId, string> = {
   inversion: sv('<path d="M2 12 H9 M6 8 L10 12 L6 16" stroke="#29f0ff" stroke-width="3"/><path d="M22 12 H15 M18 8 L14 12 L18 16" stroke="#29f0ff" stroke-width="3"/><rect x="11" y="10" width="2" height="4" fill="#f4ecff"/>'),
   surcharge: sv('<path d="M14 1 L5 13 H11 L9 23 L19 9 H13 Z" fill="#ffe14d" stroke="#1a1022"/>'),
   surkill: sv('<rect x="2" y="5" width="11" height="10" rx="3" fill="#f4ecff" stroke="#1a1022"/><rect x="4" y="15" width="7" height="4" fill="#f4ecff" stroke="#1a1022"/><rect x="4" y="9" width="2" height="3" fill="#1a1022"/><rect x="9" y="9" width="2" height="3" fill="#1a1022"/><path d="M14 12 H21 M18 8 L22 12 L18 16" stroke="#ff2e88" stroke-width="3"/>'),
+  feu: sv('<path d="M12 2 L16 8 L15 11 L18 9 L20 15 A8 7 0 0 1 4 15 L6 9 L9 12 L9 7 Z" fill="#ff8a1f" stroke="#1a1022"/><path d="M12 11 L15 16 A3.5 3.5 0 0 1 9 16 Z" fill="#ffe14d"/>'),
+  foudre: sv('<path d="M14 1 L5 13 H11 L8 23 L20 9 H13 L17 1 Z" fill="#fff35c" stroke="#1a1022"/><rect x="2" y="4" width="2" height="2" fill="#9fd8ff"/><rect x="20" y="18" width="2" height="2" fill="#9fd8ff"/>'),
   boucle: sv('<path d="M7 8 H16 A5 5 0 0 1 16 18 H8 A5 5 0 0 1 6 9" stroke="#a23cf0" stroke-width="3"/><path d="M13 4 L17 8 L13 12" stroke="#a23cf0" stroke-width="3"/>'),
 };

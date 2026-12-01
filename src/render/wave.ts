@@ -116,3 +116,33 @@ export function drawWave(f: Fx, cx: number, cy: number, S: number) {
   }
   ctx.globalAlpha = 1;
 }
+
+/** Arc électrique (fragment Foudre) entre deux points écran : zigzag en pixels, redessiné à chaque image. */
+export function drawBolt(f: Fx, x0: number, y0: number, x1: number, y1: number, S: number) {
+  const st = WAVE_STYLES.foudre, P = waveP(S), seed = f.s ?? 0, zig = Math.floor(f.t * 30);
+  const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(len / P));
+  const nx = -(y1 - y0) / (len || 1), ny = (x1 - x0) / (len || 1);
+  const snap = (v: number) => Math.round(v / P) * P;
+  for (const [col, w] of [[st.trail, 1], [st.edge, 0]] as [string, number][]) {
+    ctx.globalAlpha = 1 - f.t / 0.18; ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const q = i / n, k = Math.sin(q * Math.PI);
+      const off = (hash(Math.floor(i / 2), zig, seed) - 0.5) * 3 * P * k;
+      const x = x0 + (x1 - x0) * q + nx * off, y = y0 + (y1 - y0) * q + ny * off;
+      ctx.rect(snap(x) - P / 2 - w * P, snap(y) - P / 2, P * (1 + 2 * w), P);
+    }
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Zombie qui brûle (fragment Feu) : petites flammes en pixels au-dessus de sa tête. top = haut du sprite. */
+export function drawBurn(x: number, top: number, S: number, t: number, id: number) {
+  const P = waveP(S), cols = WAVE_STYLES.feu.bits;
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 3 + i / 3 + id * 0.37) % 1, fx = x + (i - 1) * 2 * P + Math.sin(t * 15 + i + id) * P / 2;
+    const fy = top + P - ph * 3 * P;
+    ctx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(ph * cols.length))];
+    ctx.fillRect(Math.round(fx / P) * P, Math.round(fy / P) * P, P, ph < 0.5 ? 2 * P : P);
+  }
+}

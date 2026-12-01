@@ -2,8 +2,8 @@
    La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du précédent.
    Un déclencheur coupe la chaîne : tout ce qui est à sa droite part ailleurs (là où un zombie meurt). */
 
-export type FragId = 'echo' | 'scission' | 'inversion' | 'surcharge' | 'surkill' | 'boucle';
-export type FragFam = 'mod' | 'trig' | 'mult';
+export type FragId = 'echo' | 'scission' | 'inversion' | 'surcharge' | 'surkill' | 'boucle' | 'feu' | 'foudre';
+export type FragFam = 'mod' | 'trig' | 'mult' | 'elem';
 
 export interface FragDef {
   id: FragId; n: string; code: string; fam: FragFam; d: string; col: string;
@@ -22,6 +22,10 @@ export const FRAG: Record<FragId, FragDef> = {
     d: '+60 % de dégâts, mais l’arme frappe 25 % moins souvent.' },
   surkill: { id: 'surkill', n: 'Sur kill →', code: 'onKill:', fam: 'trig', col: '#ff2e88', r: 3,
     d: 'Coupe la chaîne : les fragments à sa droite partent en petite onde là où un zombie meurt.' },
+  feu: { id: 'feu', n: 'Feu', code: 'fire()', fam: 'elem', col: '#ff8a1f', r: 1,
+    d: "Élément : l'onde enflamme les zombies touchés, qui brûlent 2 s (+50 % des dégâts de l'onde)." },
+  foudre: { id: 'foudre', n: 'Foudre', code: 'shock()', fam: 'elem', col: '#fff35c', r: 1,
+    d: "Élément : chaque zombie touché lance un arc sur le zombie le plus proche (2 u max), qui prend 40 % des dégâts." },
   boucle: { id: 'boucle', n: 'Boucle', code: 'loop(2)', fam: 'mult', col: '#a23cf0', r: 4,
     d: 'Le fragment suivant agit deux fois.' },
 };

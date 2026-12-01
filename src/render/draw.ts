@@ -7,7 +7,7 @@ import { SPR, type Sprite } from './sprites';
 import { drawHackintosh, hackintoshReady } from './hackintosh';
 import { drawSteven, stevenReady } from './steven';
 import { drawZombie } from './zombies';
-import { drawWave } from './wave';
+import { drawBolt, drawBurn, drawWave } from './wave';
 import { WAVE_STYLES } from '../data/wave-styles';
 import { ctx, pat, view } from './view';
 
@@ -152,6 +152,7 @@ export function draw() {
   }
   for (const f of G.fx) {
     if (f.k === 'wave') { if (vis(f.x, f.y, f.r + 2)) drawWave(f, X(f.x), Y(f.y), S); continue }
+    if (f.k === 'bolt') { drawBolt(f, X(f.x), Y(f.y), X(f.tx ?? f.x), Y(f.ty ?? f.y), S); continue }
     const a = 1 - f.t / 0.4;
     ctx.globalAlpha = Math.max(0, a); ctx.strokeStyle = ctx.fillStyle = f.c;
     if (f.k === 'ring') {
@@ -175,7 +176,7 @@ export function draw() {
       const y = Y(n.y) - n.t * 30;
       const t = n.crit ? n.v + '!' : String(n.v);
       ctx.fillStyle = '#000'; ctx.fillText(t, X(n.x) + 2, y + 2);
-      ctx.fillStyle = n.crit ? '#ffe14d' : '#fff'; ctx.fillText(t, X(n.x), y);
+      ctx.fillStyle = n.crit ? '#ffe14d' : n.src === 'burn' ? '#ff8a1f' : n.src === 'arc' ? '#bfe6ff' : '#fff'; ctx.fillText(t, X(n.x), y);
     }
   }
 
@@ -284,6 +285,7 @@ function drawEnemy(e: Enemy, x: number, y: number) {
     }
     const h = drawZombie(e, x, y, e.elite ? 1.3 : 1, white);
     if (h && e.carry) drawChip(x, y - h - 0.45 * S + Math.sin(G.t * 5) * 2, 0.36 * S, '#ff2e88');
+    if (h && e.burnT && e.burnT > 0) drawBurn(x, y - h, S, G.t, e.id);
     if (h) {
       if (e.hitT < 2) {
         const w = e.r * 2 * S, top = y - h - 4;

@@ -1,6 +1,7 @@
 import { R, TAU, hyp } from '../core/util';
 import { FRAG_IDS, type FragId } from '../data/fragments';
-import { G, hooks, shake, wCrit, wCritD, type Weapon } from './state';
+import type { WaveStyleId } from '../data/wave-styles';
+import { G, hooks, shake, wCrit, wCritD, type Enemy, type Weapon } from './state';
 import { hit, near } from './world';
 
 /** Ce que produit la lecture d'une chaîne de fragments, de gauche à droite à partir de `from`. */
@@ -17,10 +18,17 @@ export interface WaveSpec {
   payload: number;
   /** Nombre d'ondes déclenchées par zombie tué (Boucle devant « Sur kill → »). */
   trig: number;
+  /** Éléments : nombre de Feu (brûlure) et de Foudre (arcs) actifs ; style = dernier élément lu. */
+  burn: number; shock: number; style: WaveStyleId | null;
 }
 
+/** Feu : la brûlure inflige BURN.part × les dégâts de l'onde (× nombre de Feu) sur BURN.dur s, par tics. */
+export const BURN = { part: 0.5, dur: 2, tick: 0.5 };
+/** Foudre : chaque zombie touché lance un arc vers le plus proche (portée en u), qui prend part × les dégâts. */
+export const SHOCK = { part: 0.4, range: 2 };
+
 export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
-  const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1 };
+  const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1, burn: 0, shock: 0, style: null };
   let rep = 1;
   for (let i = from; i < slots.length; i++) {
     const f = slots[i];
@@ -32,6 +40,8 @@ export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
       else if (f === 'scission') s.split++;
       else if (f === 'inversion') s.pull = true;
       else if (f === 'surcharge') s.mult *= 1.6;
+      else if (f === 'feu') { s.burn++; s.style = 'feu' }
+      else if (f === 'foudre') { s.shock++; s.style = 'foudre' }
     }
     rep = 1;
   }
@@ -79,8 +89,8 @@ export function castChain(w: Weapon, x: number, y: number, from: number, depth: 
   };
   const fire = (echo: number) => {
     let n = 0;
-    for (const p of pulses) n += pulse(w, p, dm, s.pull, onKill, depth > 0 ? '#ff2e88' : echo ? '#9ff8ff' : '#29f0ff');
-    if (main && echo === 0) slamFeel(x, y, R0, n);
+    for (const p of pulses) n += pulse(w, p, dm, s, onKill, depth > 0 ? '#ff2e88' : echo ? '#9ff8ff' : '#29f0ff');
+    if (main && echo === 0) slamFeel(x, y, R0, n, s.style ?? G.wstyle);
     else hooks.sfx('glitch', n);
   };
   fire(0);
@@ -88,24 +98,45 @@ export function castChain(w: Weapon, x: number, y: number, from: number, depth: 
 }
 
 /** Une onde : touche les ennemis du disque, les repousse (ou les aspire avec Inversion), signale chaque kill. Rend le nombre de touchés. */
-function pulse(w: Weapon, p: Pulse, dm: number, pull: boolean, onKill: (x: number, y: number) => void, col: string): number {
+function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number, y: number) => void, col: string): number {
+  const pull = s.pull, touched: Enemy[] = [];
   let n = 0;
   near(p.x, p.y, p.r + 1.5, (e) => {
     const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy) || 1;
     if (d >= p.r + e.r) return;
-    const c = R() < wCrit(w);
-    hit(e, c ? dm * wCritD(w) : dm, c); n++;
+    const c = R() < wCrit(w), dd = c ? dm * wCritD(w) : dm;
+    hit(e, dd, c); n++;
+    touched.push(e);
+    // Feu : la brûlure se rallume (la plus forte l'emporte), elle ne se cumule pas.
+    if (s.burn && !e.dead) { e.burnT = BURN.dur; e.burnD = Math.max(e.burnD ?? 0, (dd * BURN.part * s.burn) / BURN.dur) }
     if (e.dead) { onKill(e.x, e.y); return }
     if (e.d.noKnock) return;
     if (pull) { const f = Math.min(9, d * 4); e.kx -= (dx / d) * f; e.ky -= (dy / d) * f }
     else { e.kx += (dx / d) * 7; e.ky += (dy / d) * 7 } // L'onde de choc repousse toujours (sauf Inversion, qui aspire).
   });
-  if (G.fx.length < 120) G.fx.push({ k: 'wave', x: p.x, y: p.y, c: col, r: p.r, dir: 1, t: 0, st: G.wstyle, s: Math.floor(R() * 1000) });
+  if (G.fx.length < 120) G.fx.push({ k: 'wave', x: p.x, y: p.y, c: col, r: p.r, dir: 1, t: 0, st: s.style ?? G.wstyle, s: Math.floor(R() * 1000) });
+  if (s.shock) for (const e of touched) shock(e, dm * SHOCK.part, s.shock, onKill);
   return n;
 }
 
 /** Ressenti de l'onde principale : son et tremblement selon le nombre d'ennemis écrasés, fissure, micro-gel à 8+. */
-function slamFeel(x: number, y: number, r: number, n: number) {
+/** Foudre : depuis un zombie touché, arcs vers les `count` zombies les plus proches (portée SHOCK.range). */
+function shock(from: Enemy, dm: number, count: number, onKill: (x: number, y: number) => void) {
+  const c: [number, Enemy][] = [];
+  near(from.x, from.y, SHOCK.range + 1, (o) => {
+    if (o === from || o.dead) return;
+    const d = hyp(o.x - from.x, o.y - from.y);
+    if (d < SHOCK.range) c.push([d, o]);
+  });
+  c.sort((a, b) => a[0] - b[0]);
+  for (const [, o] of c.slice(0, count)) {
+    hit(o, dm, false, 'arc');
+    if (G.fx.length < 160) G.fx.push({ k: 'bolt', x: from.x, y: from.y - 0.5, tx: o.x, ty: o.y - 0.5, c: '#fff35c', r: 0, dir: 1, t: 0, s: Math.floor(R() * 1000) });
+    if (o.dead) onKill(o.x, o.y);
+  }
+}
+
+function slamFeel(x: number, y: number, r: number, n: number, st: WaveStyleId) {
   const pl = G.p;
   pl.st = Math.min(25, pl.st + n);
   if (n) pl.lastHit = 0;
@@ -113,7 +144,7 @@ function slamFeel(x: number, y: number, r: number, n: number) {
   const k = Math.min(n, 12);
   shake(0.1 + 0.012 * k, 2 + 0.5 * k);
   if (n >= 8) G.hitstop = Math.max(G.hitstop, 0.05);
-  G.decals.push({ x, y, r, t: 0, seed: G.nid++, st: G.wstyle });
+  G.decals.push({ x, y, r, t: 0, seed: G.nid++, st });
   if (G.decals.length > 6) G.decals.shift();
 }
 
@@ -126,6 +157,8 @@ export function describeChain(slots: readonly (FragId | null)[]): string[] {
     if (s.mult !== 1) bits.push(`dégâts ×${String(Math.round(s.mult * 100) / 100).replace('.', ',')}`);
     if (s.split) bits.push(s.split === 1 ? '3 ronds en triangle' : '9 ronds en triangle');
     if (s.pull) bits.push('aspire les zombies');
+    if (s.burn) bits.push(s.burn > 1 ? `enflammée ×${s.burn}` : 'enflammée');
+    if (s.shock) bits.push(s.shock > 1 ? `électrifiée (${s.shock} arcs)` : 'électrifiée');
     if (s.echo) bits.push(`répétée ${s.echo} fois`);
     out.push(`${label} : ${bits.length ? bits.join(', ') : 'normale'}.`);
     if (s.payload < 0) break;

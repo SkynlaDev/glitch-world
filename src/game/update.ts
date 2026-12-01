@@ -7,6 +7,7 @@ import { moveVector } from './input';
 import { G, bv, hooks, pSpeed, pickR, wDelay, type BossMove, type Enemy } from './state';
 import { FIRE } from './weapons';
 import { addXP, buildGrid, fxp, hurt, hit, near, spawn, spawnBoss, takeFrag } from './world';
+import { BURN } from './chain';
 
 const MAX_EN = 260;
 
@@ -125,6 +126,11 @@ export function update(dt: number) {
 
   for (const e of G.en) {
     if (e.dead) continue;
+    // Brûlure (fragment Feu) : un tic toutes les 0,5 s pendant sa durée.
+    if (e.burnT && e.burnT > 0) {
+      e.burnT -= dt; e.burnTick = (e.burnTick ?? BURN.tick) - dt;
+      if (e.burnTick <= 0) { e.burnTick += BURN.tick; hit(e, (e.burnD ?? 0) * BURN.tick, false, 'burn'); if (e.dead) continue }
+    }
     e.hitT += dt;
     const dx = p.x - e.x, dy = p.y - e.y, dist = hyp(dx, dy) || 1;
     let ux = dx / dist, uy = dy / dist, mv = 1;
@@ -244,7 +250,7 @@ export function update(dt: number) {
   G.chests = G.chests.filter((c) => !c.got);
 
   for (const f of G.fx) f.t += dt;
-  G.fx = G.fx.filter((f) => f.t < (f.k === 'wave' ? WAVE_LIFE : 0.4));
+  G.fx = G.fx.filter((f) => f.t < (f.k === 'wave' ? WAVE_LIFE : f.k === 'bolt' ? 0.18 : 0.4));
   for (const n of G.nums) n.t += dt;
   G.nums = G.nums.filter((n) => n.t < 0.6);
   G.en = G.en.filter((e) => !e.dead);

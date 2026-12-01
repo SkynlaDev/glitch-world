@@ -77,6 +77,8 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 | Inversion | `invert()` | Commun | Aspire au lieu de repousser |
 | Surcharge | `overclock()` | Peu commun | Dégâts ×1,6 ; cadence −25 % par Surcharge présente |
 | Sur kill → | `onKill:` | Épique | Coupe la chaîne : la suite part en petite onde (rayon ×0,5, dégâts ×0,6) là où un zombie meurt. Profondeur max 3, 30 ondes déclenchées max (recharge 20/s) |
+| Feu | `fire()` | Peu commun | **Élément.** Les zombies touchés brûlent 2 s : +50 % des dégâts du coup, en tics de 0,5 s (chiffres orange, sans son). La brûlure se rallume au lieu de se cumuler (la plus forte l'emporte) ; 2 Feu (ou Boucle devant) = brûlure ×2. L'onde prend le style feu |
+| Foudre | `shock()` | Peu commun | **Élément.** Chaque zombie touché lance un arc électrique sur le zombie le plus proche (2 u max), qui prend 40 % des dégâts (chiffres bleu pâle). 2 Foudre (ou Boucle devant) = arcs vers les 2 plus proches. L'onde prend le style foudre |
 | Boucle | `loop(2)` | Légendaire | Le fragment suivant agit deux fois |
 
 - **Obtention** : un zombie porteur (halo magenta, puce `</>` au-dessus de la tête, PV ×2) apparaît à 0:30 puis toutes les 40–60 s (2 max en même temps) et lâche un fragment. **Rareté** : chaque fragment a une rareté fixe, qui ne change que sa fréquence d'apparition (pas son effet). Le porteur tire une rareté avec les mêmes poids que les cartes (de plus en plus généreux avec le temps), puis un fragment de cette rareté. La couleur de la rareté borde le fragment au sol, dans le HUD et dans l'atelier. Ramassé, il va **toujours en réserve** (icône clignotante avec le nombre, à droite des emplacements du HUD) : seul Hackintosh peut l'installer dans l'arme. Un emplacement déverrouillé au niveau 10 ou 20 reste vide jusqu'au prochain passage chez lui.
@@ -85,7 +87,7 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 ## Rendu de l'onde (v0.3)
 L'onde est dessinée en vrai pixel art par le code (`src/render/wave.ts`) : carrés de taille fixe (environ 1/13 d'unité) quel que soit le rayon, donc cohérente sur les ondes de Scission, de Sur kill → et sous Gonflette. Expansion en 0,22 s, flash tramé au centre, anneau de 6 couches (bord avant, bande, traînée tramée), puis dissolution pixel par pixel ; durée 0,55 s. Particules le long de l'anneau.
 
-Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : palette, forme du bord, particules, lueur des fissures. Un futur fragment élémentaire choisira simplement le style.
+Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : palette, forme du bord, particules, lueur des fissures. Les fragments d'élément (Feu, Foudre) choisissent le style : le dernier élément lu dans la partie de la chaîne l'emporte (un élément après `onKill:` ne colore que les ondes déclenchées). Sans élément, c'est Base (ou le style choisi en mode test).
 | Style | Bord | Particules |
 |---|---|---|
 | Base | lisse, cyan | éclats de bitume qui volent en cloche |

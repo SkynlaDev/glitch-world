@@ -17,12 +17,17 @@ export interface Enemy {
   variant: number;
   /** Porteur : il scintille et lâche un fragment de code en mourant. */
   carry?: boolean;
+  /** Brûlure (fragment Feu) : temps restant, dégâts par seconde, prochain tic. */
+  burnT?: number; burnD?: number; burnTick?: number;
 }
 export interface Projectile { x: number; y: number; vx: number; vy: number; life: number; dm: number; pierce: number; hs: Set<Enemy> }
 export interface EnemyShot { x: number; y: number; vx: number; vy: number; life: number }
 /** wave = onde de l'haltère en pixel art : st = style (feu, foudre…), s = graine de ses particules. */
-export interface Fx { k: 'ring' | 'arc' | 'boom' | 'pop' | 'wave'; x: number; y: number; c: string; r: number; dir: number; t: number; st?: WaveStyleId; s?: number }
-export interface DmgNum { x: number; y: number; v: number; t: number; crit?: boolean }
+/** bolt = arc électrique (fragment Foudre) de (x, y) vers (tx, ty). */
+export interface Fx { k: 'ring' | 'arc' | 'boom' | 'pop' | 'wave' | 'bolt'; x: number; y: number; c: string; r: number; dir: number; t: number; st?: WaveStyleId; s?: number; tx?: number; ty?: number }
+/** src = d'où vient le dégât : brûlure (orange) ou arc de foudre (jaune pâle) ; sinon coup normal. */
+export interface DmgNum { x: number; y: number; v: number; t: number; crit?: boolean; src?: HitSrc }
+export type HitSrc = 'burn' | 'arc';
 /** t = âge (s) ; vx, vy = petit saut à l'apparition, avant que l'aimant puisse l'attirer. */
 export interface Orb { x: number; y: number; v: number; mag: number; t: number; vx: number; vy: number }
 export interface Puddle { x: number; y: number; life: number }

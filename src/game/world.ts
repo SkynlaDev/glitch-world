@@ -2,7 +2,7 @@ import { R, TAU, hyp } from '../core/util';
 import { BOSSD, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
 import { FRAG, FRAG_IDS, SLOTS, type FragId } from '../data/fragments';
 import { rollR } from './cards';
-import { G, bv, hooks, settings, shake, taken, type Enemy, type Fx } from './state';
+import { G, bv, hooks, settings, shake, taken, type Enemy, type Fx, type HitSrc } from './state';
 
 /* ---------- Grille spatiale (cellules de 2 u) ---------- */
 const grid = new Map<number, Enemy[]>(), CS = 2;
@@ -56,11 +56,12 @@ export function hurt(d: number) {
   hooks.hurt(d); hooks.sfx('hurt');
   if (p.hp <= 0) { p.hp = 0; hooks.end(false) }
 }
-export function hit(e: Enemy, dmg: number, crit = false) {
+/** src = brûlure ou arc de foudre : sans son (ils sont trop nombreux), chiffre d'une autre couleur. */
+export function hit(e: Enemy, dmg: number, crit = false, src?: HitSrc) {
   if (e.dead) return;
   e.hp -= dmg; e.hitT = 0;
-  hooks.sfx('hit');
-  if (settings.showNums && G.nums.length < 60) G.nums.push({ x: e.x + (R() - 0.5) * 0.5, y: e.y - e.r * 2, v: Math.round(dmg), t: 0, crit });
+  if (!src) hooks.sfx('hit');
+  if (settings.showNums && G.nums.length < 60) G.nums.push({ x: e.x + (R() - 0.5) * 0.5, y: e.y - e.r * 2, v: Math.max(1, Math.round(dmg)), t: 0, crit, src });
   if (e.hp <= 0) kill(e);
 }
 export function kill(e: Enemy) {

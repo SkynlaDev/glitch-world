@@ -4,7 +4,7 @@ import { bCard, chestCards, makeCards, rollR } from '../src/game/cards';
 import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
 import { addXP, buildGrid, hit, rollFrag, spawn, takeFrag } from '../src/game/world';
-import { castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
+import { BURN, castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
 import { FRAG, SLOTS } from '../src/data/fragments';
 
@@ -298,6 +298,35 @@ describe('fragments de code', () => {
     expect(G.fx.includes(w)).toBe(true);
     for (let i = 0; i < 30; i++) update(1 / 60);
     expect(G.fx.includes(w)).toBe(false);
+  });
+  it('Feu : enflamme, brûle 2 s pour +50 % des dégâts, et colore l’onde', () => {
+    G.en.length = 0; G.fx.length = 0; G.later.length = 0;
+    G.slots = ['feu', null, null, null, null];
+    expect(compile(G.slots)).toMatchObject({ burn: 1, style: 'feu' });
+    spawn('zombie', false, 0.5, 0);
+    const z = G.en[0]; z.hp = z.max = 1e6;
+    G.main.crit = -1; // pas de critique : chiffres exacts
+    buildGrid();
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    expect(1e6 - z.hp).toBeCloseTo(10);
+    expect(G.fx.find((f) => f.k === 'wave')!.st).toBe('feu');
+    G.state = 'play'; G.nextCarrier = G.nextHacker = 1e9; G.p.hp = G.p.maxhp = 1e9;
+    z.x = 60; // hors de portée : on ne mesure que la brûlure
+    for (let i = 0; i < 60 * (BURN.dur + 0.5); i++) update(1 / 60);
+    expect(1e6 - z.hp).toBeCloseTo(15, 0);
+  });
+  it('Foudre : un arc touche le zombie le plus proche du zombie frappé, même hors de l’onde', () => {
+    G.en.length = 0; G.fx.length = 0;
+    G.slots = ['foudre', null, null, null, null];
+    spawn('zombie', false, 2.2, 0); spawn('zombie', false, 3.8, 0);
+    const [a, b] = G.en; a.hp = b.hp = 1e6;
+    G.main.crit = -1;
+    buildGrid();
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    expect(1e6 - a.hp).toBeCloseTo(10);
+    expect(1e6 - b.hp).toBeCloseTo(4);
+    expect(G.fx.some((f) => f.k === 'bolt')).toBe(true);
+    expect(describeChain(G.slots)).toEqual(['Onde : électrifiée.']);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
