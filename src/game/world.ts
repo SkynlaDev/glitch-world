@@ -91,13 +91,12 @@ export function rollFrag(): FragId {
   for (const k of FRAG_IDS) if ((x -= FRAG[k].w) <= 0) return k;
   return 'echo';
 }
-/** Ramasse un fragment : il va dans le premier emplacement ouvert libre, sinon dans la réserve (on le placera chez le hacker). */
+/** Ramasse un fragment : il va toujours en réserve ; seul Hackintosh peut l'installer dans l'arme. */
 export function takeFrag(id: FragId) {
-  const i = G.slots.findIndex((f, k) => !f && k < G.open);
-  if (i >= 0) G.slots[i] = id; else G.bag.push(id);
+  G.bag.push(id);
   G.dirty = 1;
   hooks.sfx('frag');
-  G.banner = { t: 2.5, txt: i >= 0 ? `Fragment de code : ${FRAG[id].n}` : `${FRAG[id].n} en réserve · va voir Hackintosh` };
+  G.banner = { t: 2.5, txt: `${FRAG[id].n} récupéré · Hackintosh peut l'installer` };
 }
 export function addXP(v: number) {
   G.xp += v * (1 + 0.05 * bv('manuel'));
@@ -105,9 +104,7 @@ export function addXP(v: number) {
     G.xp -= G.need; G.lvl++; G.need = need(G.lvl); G.pendingLv++; G.lvTimes.push(G.t); hooks.sfx('level');
     if (SLOTS.unlockAt.includes(G.lvl) && G.open < SLOTS.total) {
       G.open++; G.dirty = 1;
-      G.banner = { t: 3, txt: `Emplacement ${G.open} déverrouillé` };
-      // Un fragment en réserve prend tout de suite la nouvelle place.
-      if (G.bag.length && !G.slots[G.open - 1]) G.slots[G.open - 1] = G.bag.shift()!;
+      G.banner = { t: 3, txt: `Emplacement ${G.open} déverrouillé · à remplir chez Hackintosh` };
     }
   }
 }

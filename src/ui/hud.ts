@@ -22,6 +22,14 @@ function slots() {
     d.innerHTML = f ? FICON[f] : '';
     fs.append(d);
   });
+  // Fragments ramassés mais pas encore installés : ils attendent Hackintosh.
+  if (G.bag.length) {
+    const d = document.createElement('div');
+    d.className = 'fbag';
+    d.title = 'Fragments en réserve : à installer chez Hackintosh';
+    d.innerHTML = `${FICON[G.bag[G.bag.length - 1]]}<b>${G.bag.length}</b>`;
+    fs.append(d);
+  }
   const bs = $('babs');
   bs.innerHTML = '';
   for (const b of BAB) if (G.babN[b.id]) {

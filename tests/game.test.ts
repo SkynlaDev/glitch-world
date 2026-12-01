@@ -260,7 +260,7 @@ describe('fragments de code', () => {
       'Onde : dégâts ×1,6.', 'Sur kill → petite onde : divisée en 3.',
     ]);
   });
-  it('un porteur lâche un fragment ; il va dans un emplacement libre, puis en réserve', () => {
+  it("un porteur lâche un fragment ; il va en réserve, jamais directement dans l'arme", () => {
     G.t = 30;
     update(1 / 60);
     const c = G.en.find((e) => e.carry)!;
@@ -269,11 +269,18 @@ describe('fragments de code', () => {
     expect(G.gfr.length).toBe(1);
     G.gfr[0].x = G.p.x; G.gfr[0].y = G.p.y; G.gfr[0].t = 1;
     update(1 / 60);
-    expect(G.slots.filter(Boolean).length).toBe(1);
-    takeFrag('echo'); takeFrag('echo');
-    expect(G.slots.filter(Boolean).length).toBe(3);
+    expect(G.slots.filter(Boolean).length).toBe(0);
+    expect(G.bag.length).toBe(1);
     takeFrag('boucle');
-    expect(G.bag).toEqual(['boucle']);
+    expect(G.bag.length).toBe(2); expect(G.bag[1]).toBe('boucle');
+    expect(G.slots.filter(Boolean).length).toBe(0);
+  });
+  it("un emplacement déverrouillé reste vide jusqu'au passage chez le hacker", () => {
+    G.bag = ['echo'];
+    while (G.lvl < SLOTS.unlockAt[0]) addXP(G.need);
+    expect(G.open).toBe(SLOTS.start + 1);
+    expect(G.slots.filter(Boolean).length).toBe(0);
+    expect(G.bag).toEqual(['echo']);
   });
   it("atelier : échanger, ranger en réserve ; un emplacement verrouillé reste fermé", () => {
     G.slots = ['echo', 'scission', null, null, null]; G.bag = ['boucle'];
