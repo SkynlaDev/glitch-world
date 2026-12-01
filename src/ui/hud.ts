@@ -4,6 +4,7 @@ import { FRAG } from '../data/fragments';
 import { FICON, ICON, TICON } from '../data/icons';
 import { G, trigOpen } from '../game/state';
 import { $ } from './screens';
+import { money } from './flouz';
 
 function slots() {
   const ws = $('wslots');
@@ -63,6 +64,14 @@ export function hud(fps: number) {
   $('hl').textContent = `NIV ${G.lvl}`;
   $('hx').style.width = `${Math.min(100, (G.xp / G.need) * 100)}%`;
   $('hk').innerHTML = `<span class="sk">${ICON.skull}</span>${G.kills}`;
+  // SkynFlouz : la pièce sautille quand le compte monte.
+  const hg = $('hg');
+  if (hg.dataset.v !== String(G.flouz)) {
+    hg.classList.remove('up');
+    if (Number(hg.dataset.v) < G.flouz) { void hg.offsetWidth; hg.classList.add('up') }
+    hg.dataset.v = String(G.flouz);
+    hg.innerHTML = `<span class="co">${ICON.flouz}</span>${money(G.flouz)}`;
+  }
   // Images par seconde : seulement en mode test.
   $('hf').classList.toggle('hide', !G.test);
   if (G.test) $('hf').textContent = `${Math.round(fps)} i/s · ${G.en.length} ennemis`;

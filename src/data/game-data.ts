@@ -67,6 +67,8 @@ export const MODE = { specials: false, boss: false, secondary: false };
  * vitesse × pSpeed, et toutes les tick s les zombies à moins de radius u prennent dmg × les dégâts de l'haltère).
  * Il apparaît à first s puis toutes les every à every + jitter s, jamais deux à la fois.
  */
+/** SkynFlouz (or) gagnés par kill, selon l'ennemi. Ils ne servent que dans la partie en cours. */
+export const FLOUZ = { name: 'SkynFlouz', kill: 1, elite: 10, chroma: 25, boss: 100 };
 export const CHROMA = { first: 150, every: 150, jitter: 30, hp: 6, speed: 1.6, dur: 6, pSpeed: 1.3, tick: 0.2, radius: 1.1, dmg: 0.6 };
 
 /** Variantes visuelles du zombie (même comportement) : poids de tirage. */

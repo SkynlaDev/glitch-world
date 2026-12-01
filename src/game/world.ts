@@ -1,5 +1,5 @@
 import { R, TAU, hyp } from '../core/util';
-import { BOSSD, CHROMA, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
+import { BOSSD, CHROMA, ET, FLOUZ, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
 import { FRAG, FRAG_IDS, SLOTS, type FragId } from '../data/fragments';
 import { rollR } from './cards';
 import { CHILL, fireTrigger } from './chain';
@@ -78,6 +78,7 @@ export function hit(e: Enemy, dmg: number, crit = false, src?: HitSrc) {
 }
 export function kill(e: Enemy) {
   e.dead = true; G.kills++;
+  G.flouz += e.boss ? FLOUZ.boss : e.chroma ? FLOUZ.chroma : e.elite ? FLOUZ.elite : FLOUZ.kill;
   hooks.sfx('kill');
   if (e.boss) { G.boss = null; G.bossDone = true; fxp('boom', e.x, e.y, '#ff2e88', 4); hooks.end(true); return }
   addOrb(e.x, e.y, e.elite ? 10 : 1);

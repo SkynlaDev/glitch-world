@@ -31,6 +31,15 @@ img.px{image-rendering:pixelated}
 .rt{display:flex;justify-content:flex-end;align-items:center;gap:10px}
 #hk{display:flex;align-items:center;gap:4px;font-size:22px}
 #hk .sk{width:24px;height:24px;display:inline-block}
+.ctr{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#hg{display:flex;align-items:center;gap:4px;font:700 17px Silkscreen,monospace;color:#ffc83d;text-shadow:0 2px 0 #000}
+#hg .co{width:22px;height:22px;display:inline-block}
+#hg.up .co{animation:coin .25s steps(2)}
+@keyframes coin{50%{transform:translateY(-3px) scale(1.15)}}
+.flouz{display:inline-flex;align-items:center;gap:6px;font:700 16px Silkscreen,monospace;color:#ffc83d}
+.flouz .co{width:22px;height:22px;display:inline-block}
+.loot{display:flex;justify-content:center;margin:0 0 8px;width:100%;flex-basis:100%;grid-column:1/-1}
+.flouz small{font-size:10px;opacity:.7;color:var(--ink)}
 #pb{pointer-events:auto;width:44px;height:44px;border:3px solid #000;background:var(--pan2);color:var(--ink);font:700 16px Silkscreen,monospace;border-radius:6px;cursor:pointer;box-shadow:inset 0 -4px 0 #0006}
 .slots{display:flex;flex-wrap:wrap;gap:4px;max-width:260px}
 .slot{position:relative;width:38px;height:38px;background:#0b0712cc;border:2px solid var(--pan2);border-radius:5px;display:grid;place-items:center}

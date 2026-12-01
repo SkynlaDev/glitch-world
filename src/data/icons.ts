@@ -20,6 +20,8 @@ export const ICON = {
   aimant: sv('<path d="M6 3 V13 A6 6 0 0 0 18 13 V3" stroke="#d0344f" stroke-width="5"/><path d="M6 3 V6 M18 3 V6" stroke="#f4ecff" stroke-width="5"/>'),
   manuel: sv('<rect x="4" y="3" width="16" height="18" fill="#a23cf0" stroke="#1a1022"/><rect x="4" y="3" width="3" height="18" fill="#6e1fb0"/><rect x="9" y="7" width="8" height="2" fill="#f4ecff"/><rect x="9" y="11" width="6" height="2" fill="#f4ecff"/>'),
   f5: sv('<rect x="2" y="4" width="20" height="16" rx="2" fill="#2a2140" stroke="#29f0ff" stroke-width="2"/><path d="M6 8 H10 M6 8 V16 M6 12 H9 M17 8 H13 V12 H16 V16 H13" stroke="#29f0ff" stroke-width="2"/>'),
+  // SkynFlouz : pièce dorée frappée d'un S.
+  flouz: sv('<rect x="5" y="4" width="14" height="16" fill="#ffc83d" stroke="#1a1022"/><rect x="3" y="7" width="2" height="10" fill="#e8a01a"/><rect x="19" y="7" width="2" height="10" fill="#e8a01a"/><rect x="7" y="6" width="10" height="2" fill="#fff3a8"/><path d="M15 9 H10 V12 H14 V15 H9" stroke="#8a5300" stroke-width="2"/>'),
   skull: sv('<rect x="5" y="3" width="14" height="13" rx="4" fill="#f4ecff" stroke="#1a1022"/><rect x="8" y="16" width="8" height="5" fill="#f4ecff" stroke="#1a1022"/><rect x="8" y="8" width="3" height="3" fill="#1a1022"/><rect x="13" y="8" width="3" height="3" fill="#1a1022"/>'),
 };
 

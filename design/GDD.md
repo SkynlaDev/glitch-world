@@ -130,3 +130,11 @@ Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). P
 - « Rejouer » relance en mode test.
 - Atelier : ligne « Déclencheurs » pour activer ou retirer n'importe lequel des 5 ; leurs chaînes ont 3 emplacements ouverts.
 - Menu pause : bouton « Style d'onde » (Base, Feu, Foudre, Glace ; sert quand la chaîne n'a pas d'élément).
+
+## SkynFlouz (v0.4)
+
+L'argent de la partie. Chaque kill en rapporte : zombie 1, élite 10, zombie chromatique 25, boss 100 (`FLOUZ` dans `game-data.ts`).
+Il ne sert **que dans la partie en cours** : il repart à zéro à chaque partie, rien n'est gardé entre deux runs.
+Affiché dans le HUD sous le compteur de kills (la pièce sautille quand il monte), dans la pause et sur l'écran de fin.
+Pas encore de quoi le dépenser : c'est la monnaie d'un futur achat en partie.
+

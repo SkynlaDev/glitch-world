@@ -8,6 +8,7 @@ import { WAVE_IDS, WAVE_STYLES } from '../data/wave-styles';
 import { describeChains, fragAt as at, openOf, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
 import { makeCards } from '../game/cards';
 import { mainMenu } from './menus';
+import { flouzTag } from './flouz';
 import { spawnChroma } from '../game/world';
 import { G, bv, hooks, newGame, settings, wCrit, wCritD, wDelay, wDmg, wZone, type Card } from '../game/state';
 import { SPR, sil } from '../render/sprites';
@@ -120,7 +121,7 @@ export function pause() {
       resume();
     }],
   );
-  overlay('Pause', `${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués`, btns);
+  overlay('Pause', `${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués · ${G.flouz} SkynFlouz`, btns);
 }
 /* ---------- Atelier du hacker ---------- */
 let sel: FragPos | null = null;
@@ -214,7 +215,11 @@ export function endRun(win: boolean) {
   const lv = G.lvTimes.map(mmss).join(', ');
   $('cards').innerHTML = '';
   $('cards').classList.remove('menu');
-  $('cards').append(buildList());
+  // SkynFlouz amassés pendant la partie (ils ne la survivent pas).
+  const loot = document.createElement('div');
+  loot.className = 'loot';
+  loot.append(flouzTag(G.flouz, 'amassés pendant la partie'));
+  $('cards').append(loot, buildList());
   const btns: Btn[] = [['Rejouer', () => start(G.test), true], ['Écran titre', menu]];
   if (win) btns.splice(1, 0, ['Continuer en endless', () => { resume(); G.bossDone = true; G.boss = null }]);
   overlay(win ? 'Victoire !' : 'Game over', `${win ? (MODE.boss ? 'DJ Overflow est tombé. ' : 'Tu as tenu 10 minutes. ') : ''}${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués`, btns, lv ? `Niveaux gagnés à : ${lv}` : '');

@@ -62,6 +62,8 @@ export interface Game {
   t: number; state: GameState; p: Player;
   en: Enemy[]; orbs: Orb[]; pr: Projectile[]; ep: EnemyShot[]; fx: Fx[]; nums: DmgNum[]; pud: Puddle[]; chests: Chest[]; met: Meteor[]; rings: Ring[]; later: Later[];
   lvl: number; xp: number; need: number; kills: number;
+  /** SkynFlouz : argent de la partie en cours, perdu à la fin. */
+  flouz: number;
   bab: Partial<Record<BaubleId, number>>; babN: Partial<Record<BaubleId, number>>;
   main: Weapon; sec: Weapon | null; rerolls: number; pendingLv: number; lvTimes: number[];
   nx: Record<'livreur' | 'casseur' | 'videur' | 'fetard', number>; nextElite: number;
@@ -109,7 +111,7 @@ export function newGame(test = false): Game {
     t: 0, state: 'play',
     p: { x: 0, y: 0, hp: 120, maxhp: 120, face: 1, inv: 0, slow: 0, st: 0, dec: 0, lastHit: 9, mv: false, dir: 0, atkT: -1, atkD: 0, chroma: 0 },
     en: [], orbs: [], pr: [], ep: [], fx: [], nums: [], pud: [], chests: [], met: [], rings: [], later: [],
-    lvl: 1, xp: 0, need: need(1), kills: 0, bab: {}, babN: {}, main: newW('main'), sec: null, rerolls: 0, pendingLv: 0, lvTimes: [],
+    lvl: 1, xp: 0, need: need(1), kills: 0, flouz: 0, bab: {}, babN: {}, main: newW('main'), sec: null, rerolls: 0, pendingLv: 0, lvTimes: [],
     nx: { livreur: 60, casseur: 120, videur: 180, fetard: 240 }, nextElite: 120,
     boss: null, bossDone: false, tele: null, rewind: 0, shake: 0, shakeAmp: 0, hitstop: 0, decals: [], nid: 1, banner: null, dirty: 1,
     slots: Array(SLOTS.total).fill(null), open: SLOTS.start, bag: [], gfr: [],

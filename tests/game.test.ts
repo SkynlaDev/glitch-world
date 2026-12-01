@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOSSD, CHROMA, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
+import { BOSSD, CHROMA, FLOUZ, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
 import { bCard, chestCards, makeCards, rollR, trigCards } from '../src/game/cards';
 import { G, hooks, newGame, pSpeed, trigOpen, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
@@ -584,6 +584,20 @@ describe('déclencheurs', () => {
     expect(G.trigs[0].slots[2]).toBeNull(); // verrouillé avant le niveau 15
     while (G.lvl < 15) addXP(G.need);
     expect(trigOpen()).toBe(3);
+  });
+});
+
+describe('SkynFlouz', () => {
+  beforeEach(() => newGame());
+  it('chaque kill rapporte de l’or, plus pour élites, chromatiques et boss', () => {
+    const k = (e: ReturnType<typeof spawn>) => { const v = G.flouz; hit(e, 1e9); return G.flouz - v };
+    expect(G.flouz).toBe(0);
+    expect(k(spawn('zombie', false, 5, 5))).toBe(FLOUZ.kill);
+    expect(k(spawn('zombie', true, 5, 5))).toBe(FLOUZ.elite);
+    expect(k(spawnChroma())).toBe(FLOUZ.chroma);
+    hooks.end = () => {};
+    spawnBoss();
+    expect(k(G.boss!)).toBe(FLOUZ.boss);
   });
 });
 
