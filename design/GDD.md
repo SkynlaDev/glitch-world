@@ -70,16 +70,16 @@ Glitchs, hacker, marchand.
 L'arme principale a 5 emplacements : 3 ouverts au départ, le 4e au niveau 10, le 5e au niveau 20. Armes secondaires désactivées (`MODE.secondary`).
 La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du précédent. L'ordre compte.
 
-| Fragment | Code | Effet |
-|---|---|---|
-| Écho | `echo()` | L'onde se répète 0,4 s plus tard (4 max) |
-| Scission | `split(3)` | L'onde devient 3 ondes de la **même taille** que l'onde de base, dont les centres forment un triangle autour de Steven (pointe dans la direction où il regarde), à 0,5 × le rayon. Elles se recoupent : zone touchée 3 fois autour de Steven, 2 fois entre deux cercles ; portée 1,5 × le rayon. Dégâts inchangés (plus fort que l'onde seule). 2 scissions = chaque cercle se redivise (tourné de 60°) : 9 ondes, portée 2 × le rayon |
-| Inversion | `invert()` | Aspire au lieu de repousser |
-| Surcharge | `overclock()` | Dégâts ×1,6 ; cadence −25 % par Surcharge présente |
-| Sur kill → | `onKill:` | Coupe la chaîne : la suite part en petite onde (rayon ×0,5, dégâts ×0,6) là où un zombie meurt. Profondeur max 3, 30 ondes déclenchées max (recharge 20/s) |
-| Boucle | `loop(2)` | Le fragment suivant agit deux fois |
+| Fragment | Code | Rareté | Effet |
+|---|---|---|---|
+| Écho | `echo()` | Commun | L'onde se répète 0,4 s plus tard (4 max) |
+| Scission | `split(3)` | Rare | L'onde devient 3 ondes de la **même taille** que l'onde de base, dont les centres forment un triangle autour de Steven (pointe dans la direction où il regarde), à 0,5 × le rayon. Elles se recoupent : zone touchée 3 fois autour de Steven, 2 fois entre deux cercles ; portée 1,5 × le rayon. Dégâts inchangés (plus fort que l'onde seule). 2 scissions = chaque cercle se redivise (tourné de 60°) : 9 ondes, portée 2 × le rayon |
+| Inversion | `invert()` | Commun | Aspire au lieu de repousser |
+| Surcharge | `overclock()` | Peu commun | Dégâts ×1,6 ; cadence −25 % par Surcharge présente |
+| Sur kill → | `onKill:` | Épique | Coupe la chaîne : la suite part en petite onde (rayon ×0,5, dégâts ×0,6) là où un zombie meurt. Profondeur max 3, 30 ondes déclenchées max (recharge 20/s) |
+| Boucle | `loop(2)` | Légendaire | Le fragment suivant agit deux fois |
 
-- **Obtention** : un zombie porteur (halo magenta, puce `</>` au-dessus de la tête, PV ×2) apparaît à 0:30 puis toutes les 40–60 s (2 max en même temps) et lâche un fragment. Ramassé, il va **toujours en réserve** (icône clignotante avec le nombre, à droite des emplacements du HUD) : seul Hackintosh peut l'installer dans l'arme. Un emplacement déverrouillé au niveau 10 ou 20 reste vide jusqu'au prochain passage chez lui.
+- **Obtention** : un zombie porteur (halo magenta, puce `</>` au-dessus de la tête, PV ×2) apparaît à 0:30 puis toutes les 40–60 s (2 max en même temps) et lâche un fragment. **Rareté** : chaque fragment a une rareté fixe, qui ne change que sa fréquence d'apparition (pas son effet). Le porteur tire une rareté avec les mêmes poids que les cartes (de plus en plus généreux avec le temps), puis un fragment de cette rareté. La couleur de la rareté borde le fragment au sol, dans le HUD et dans l'atelier. Ramassé, il va **toujours en réserve** (icône clignotante avec le nombre, à droite des emplacements du HUD) : seul Hackintosh peut l'installer dans l'arme. Un emplacement déverrouillé au niveau 10 ou 20 reste vide jusqu'au prochain passage chez lui.
 - **Réarrangement** : seulement chez **Hackintosh**, le hacker (chibi PixelLab : mulet blond, lunettes rondes, veste marron, tee-shirt blanc, gant électronique ; clin d'œil aux hackers des années 80), qui apparaît à 1:30 puis toutes les 2 min, à 7 u, et reste 40 s (le temps ne s'écoule que hors de sa zone). Rester 3 s dans sa zone (rayon 1,6 u) remplit la jauge et ouvre l'atelier, en pause. Toucher un fragment puis un emplacement pour les échanger.
 
 ## Mode test

@@ -1,5 +1,6 @@
 import { R, TAU, hyp } from '../core/util';
 import { FRAG, HACKER } from '../data/fragments';
+import { RAR } from '../data/game-data';
 import { input } from '../game/input';
 import { G, settings, type Enemy } from '../game/state';
 import { SPR, type Sprite } from './sprites';
@@ -88,11 +89,11 @@ export function draw() {
     } else dS(sp, x, y, k, false, false);
   }
   for (const c of G.chests) { shadow(X(c.x), Y(c.y), 0.4 * S); dS(SPR.chest, X(c.x), Y(c.y), (S / 16) * 1.4, false, false) }
-  // Fragments de code au sol : puce « </> » qui flotte, bordure à la couleur de sa famille.
+  // Fragments de code au sol : puce « </> » qui flotte, à la couleur de sa rareté.
   for (const f of G.gfr) {
     if (!vis(f.x, f.y)) continue;
     const hop = f.t < 0.4 ? Math.sin((f.t / 0.4) * Math.PI) * 0.5 * S : 0;
-    drawChip(X(f.x), Y(f.y) - 0.35 * S + Math.sin(G.t * 4) * 3 - hop, 0.5 * S, FRAG[f.id].col);
+    drawChip(X(f.x), Y(f.y) - 0.35 * S + Math.sin(G.t * 4) * 3 - hop, 0.5 * S, RAR[FRAG[f.id].r].c);
   }
   // Hackintosh (le hacker) : zone au sol, jauge qui se remplit quand on y reste, et flèche au bord de l'écran s'il est hors champ.
   const hk = G.hacker;

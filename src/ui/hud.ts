@@ -1,5 +1,6 @@
 import { mmss } from '../core/util';
-import { BAB } from '../data/game-data';
+import { BAB, RAR } from '../data/game-data';
+import { FRAG } from '../data/fragments';
 import { FICON, ICON } from '../data/icons';
 import { G } from '../game/state';
 import { $ } from './screens';
@@ -19,7 +20,7 @@ function slots() {
   G.slots.forEach((f, i) => {
     const d = document.createElement('div');
     d.className = 'fslot' + (i >= G.open ? ' lock' : '');
-    d.innerHTML = f ? FICON[f] : '';
+    if (f) { d.innerHTML = FICON[f]; d.style.borderColor = RAR[FRAG[f].r].c }
     fs.append(d);
   });
   // Fragments ramassés mais pas encore installés : ils attendent Hackintosh.

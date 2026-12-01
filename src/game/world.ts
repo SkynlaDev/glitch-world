@@ -1,6 +1,7 @@
 import { R, TAU, hyp } from '../core/util';
-import { BOSSD, ET, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
+import { BOSSD, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
 import { FRAG, FRAG_IDS, SLOTS, type FragId } from '../data/fragments';
+import { rollR } from './cards';
 import { G, bv, hooks, settings, shake, taken, type Enemy, type Fx } from './state';
 
 /* ---------- Grille spatiale (cellules de 2 u) ---------- */
@@ -85,10 +86,13 @@ export function addOrb(x: number, y: number, v: number) {
   const a = Math.random() * TAU, sp = 1.5 + Math.random();
   G.orbs.push({ x, y, v, mag: 0, t: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
 }
-/** Tire un fragment selon les poids de FRAG. */
+/** Tire un fragment : d'abord une rareté (mêmes poids que les cartes, plus généreux avec le temps),
+ *  puis un fragment de cette rareté ; s'il n'y en a aucun, on descend d'un cran. */
 export function rollFrag(): FragId {
-  let x = R() * FRAG_IDS.reduce((a, k) => a + FRAG[k].w, 0);
-  for (const k of FRAG_IDS) if ((x -= FRAG[k].w) <= 0) return k;
+  for (let r = rollR(); r >= 0; r--) {
+    const c = FRAG_IDS.filter((k) => FRAG[k].r === r);
+    if (c.length) return c[Math.floor(R() * c.length)];
+  }
   return 'echo';
 }
 /** Ramasse un fragment : il va toujours en réserve ; seul Hackintosh peut l'installer dans l'arme. */
@@ -96,7 +100,7 @@ export function takeFrag(id: FragId) {
   G.bag.push(id);
   G.dirty = 1;
   hooks.sfx('frag');
-  G.banner = { t: 2.5, txt: `${FRAG[id].n} récupéré · Hackintosh peut l'installer` };
+  G.banner = { t: 2.5, txt: `${FRAG[id].n} (${RAR[FRAG[id].r].n}) récupéré · Hackintosh peut l'installer` };
 }
 export function addXP(v: number) {
   G.xp += v * (1 + 0.05 * bv('manuel'));

@@ -7,22 +7,22 @@ export type FragFam = 'mod' | 'trig' | 'mult';
 
 export interface FragDef {
   id: FragId; n: string; code: string; fam: FragFam; d: string; col: string;
-  /** Poids de tirage quand un porteur en lâche un. */
-  w: number;
+  /** Rareté (index de RAR) : elle ne change que la fréquence d'apparition, pas l'effet. */
+  r: number;
 }
 
 export const FRAG: Record<FragId, FragDef> = {
-  echo: { id: 'echo', n: 'Écho', code: 'echo()', fam: 'mod', col: '#29f0ff', w: 22,
+  echo: { id: 'echo', n: 'Écho', code: 'echo()', fam: 'mod', col: '#29f0ff', r: 0,
     d: "L'onde se répète 0,4 s plus tard au même endroit." },
-  scission: { id: 'scission', n: 'Scission', code: 'split(3)', fam: 'mod', col: '#29f0ff', w: 22,
+  scission: { id: 'scission', n: 'Scission', code: 'split(3)', fam: 'mod', col: '#29f0ff', r: 2,
     d: "L'onde devient 3 ondes de même taille en triangle autour de toi : elles se recoupent, triple coup au plus près." },
-  inversion: { id: 'inversion', n: 'Inversion', code: 'invert()', fam: 'mod', col: '#29f0ff', w: 18,
+  inversion: { id: 'inversion', n: 'Inversion', code: 'invert()', fam: 'mod', col: '#29f0ff', r: 0,
     d: "L'onde aspire les zombies vers son centre au lieu de les repousser." },
-  surcharge: { id: 'surcharge', n: 'Surcharge', code: 'overclock()', fam: 'mod', col: '#ffe14d', w: 18,
+  surcharge: { id: 'surcharge', n: 'Surcharge', code: 'overclock()', fam: 'mod', col: '#ffe14d', r: 1,
     d: '+60 % de dégâts, mais l’arme frappe 25 % moins souvent.' },
-  surkill: { id: 'surkill', n: 'Sur kill →', code: 'onKill:', fam: 'trig', col: '#ff2e88', w: 12,
+  surkill: { id: 'surkill', n: 'Sur kill →', code: 'onKill:', fam: 'trig', col: '#ff2e88', r: 3,
     d: 'Coupe la chaîne : les fragments à sa droite partent en petite onde là où un zombie meurt.' },
-  boucle: { id: 'boucle', n: 'Boucle', code: 'loop(2)', fam: 'mult', col: '#a23cf0', w: 8,
+  boucle: { id: 'boucle', n: 'Boucle', code: 'loop(2)', fam: 'mult', col: '#a23cf0', r: 4,
     d: 'Le fragment suivant agit deux fois.' },
 };
 

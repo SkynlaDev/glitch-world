@@ -68,7 +68,8 @@ img.px{image-rendering:pixelated}
 .frow.bag .fl{color:var(--ink);opacity:.6}
 .fs{width:84px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--pan);border:3px solid var(--pan2);border-radius:8px;color:var(--ink);font:700 10px Silkscreen,monospace;cursor:pointer;box-shadow:0 0 0 2px #000}
 .fs svg{width:40px;height:40px}.fs .em{opacity:.35}.fs .lk{font-size:26px;opacity:.5}
-.fs.f-mod{border-color:var(--cy)}.fs.f-trig{border-color:var(--mag)}.fs.f-mult{border-color:#a23cf0}
+.fs{position:relative}.fs.has{border-color:var(--rc)}
+.fs .rb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--rc);color:#000;font:700 8px Silkscreen,monospace;padding:1px 4px;border-radius:3px;white-space:nowrap}
 .fs.sel{outline:3px solid var(--yl);outline-offset:3px;transform:translateY(-3px)}
 .fs.lock{cursor:not-allowed;background:repeating-linear-gradient(45deg,var(--pan) 0 6px,#0b0712 6px 12px)}
 .fs.gp-focus{outline:3px solid var(--yl);outline-offset:3px}

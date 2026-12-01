@@ -94,9 +94,10 @@ export function showHack() {
   wrap.className = 'hack';
   const mk = (p: Pos, locked = false) => {
     const f = locked ? null : at(p), b = document.createElement('button');
-    b.className = 'fs' + (locked ? ' lock' : '') + (sel && sel.z === p.z && sel.i === p.i ? ' sel' : '') + (f ? ` f-${FRAG[f].fam}` : '');
+    b.className = 'fs' + (locked ? ' lock' : '') + (sel && sel.z === p.z && sel.i === p.i ? ' sel' : '') + (f ? ' has' : '');
+    if (f) b.style.setProperty('--rc', RAR[FRAG[f].r].c);
     const lvl = SLOTS.unlockAt[p.i - SLOTS.start];
-    b.innerHTML = locked ? `<span class="lk">🔒</span><span>Niv ${lvl}</span>` : f ? `${FICON[f]}<span>${FRAG[f].n}</span>` : '<span class="em">vide</span>';
+    b.innerHTML = locked ? `<span class="lk">🔒</span><span>Niv ${lvl}</span>` : f ? `<span class="rb">${RAR[FRAG[f].r].n}</span>${FICON[f]}<span>${FRAG[f].n}</span>` : '<span class="em">vide</span>';
     if (locked) { b.disabled = true; b.title = `S'ouvre au niveau ${lvl}` }
     b.onclick = () => {
       if (!sel) { if (f) sel = p }
@@ -123,7 +124,8 @@ export function showHack() {
     ? `<strong></strong> <code></code><p></p><p class="hint">Touche un autre emplacement pour l'échanger.</p>`
     : `<p class="hint">Touche un fragment, puis l’emplacement où le mettre. L’ordre compte : la chaîne se lit de gauche à droite.${G.test ? ' Mode test : le catalogue pose une copie ; repose un fragment sur le catalogue pour le retirer.' : ''}</p>`;
   if (sf) {
-    info.querySelector('strong')!.textContent = FRAG[sf].n;
+    const st = info.querySelector('strong')!;
+    st.textContent = `${FRAG[sf].n} · ${RAR[FRAG[sf].r].n}`; st.style.color = RAR[FRAG[sf].r].c;
     info.querySelector('code')!.textContent = FRAG[sf].code;
     info.querySelector('p')!.textContent = FRAG[sf].d;
   }

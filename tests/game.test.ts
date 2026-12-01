@@ -3,10 +3,10 @@ import { BOSSD, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-dat
 import { bCard, chestCards, makeCards, rollR } from '../src/game/cards';
 import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
-import { addXP, buildGrid, hit, spawn, takeFrag } from '../src/game/world';
+import { addXP, buildGrid, hit, rollFrag, spawn, takeFrag } from '../src/game/world';
 import { castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
-import { SLOTS } from '../src/data/fragments';
+import { FRAG, SLOTS } from '../src/data/fragments';
 
 let ended: boolean | null, offered: number;
 beforeEach(() => {
@@ -272,6 +272,20 @@ describe('fragments de code', () => {
     castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
     expect(1e6 - z.hp).toBeGreaterThanOrEqual(30);
     expect(splitPulses(0, 0, 2.5, 2, 0).length).toBe(9);
+  });
+  it('la rareté ne règle que la fréquence : communs fréquents, Boucle (légendaire) rare, plus fréquente en fin de run', () => {
+    const count = (t: number) => {
+      G.t = t;
+      const c: Record<string, number> = {};
+      for (let i = 0; i < 20000; i++) { const f = rollFrag(); c[f] = (c[f] || 0) + 1 }
+      return c;
+    };
+    const early = count(0), late = count(600);
+    expect(early.echo).toBeGreaterThan(early.scission);
+    expect(early.scission).toBeGreaterThan(early.boucle);
+    expect(early.boucle / 20000).toBeLessThan(0.02);
+    expect(late.boucle).toBeGreaterThan(early.boucle * 2);
+    expect(FRAG.boucle.r).toBe(4);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
