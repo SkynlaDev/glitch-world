@@ -82,6 +82,18 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 - **Obtention** : un zombie porteur (halo magenta, puce `</>` au-dessus de la tête, PV ×2) apparaît à 0:30 puis toutes les 40–60 s (2 max en même temps) et lâche un fragment. **Rareté** : chaque fragment a une rareté fixe, qui ne change que sa fréquence d'apparition (pas son effet). Le porteur tire une rareté avec les mêmes poids que les cartes (de plus en plus généreux avec le temps), puis un fragment de cette rareté. La couleur de la rareté borde le fragment au sol, dans le HUD et dans l'atelier. Ramassé, il va **toujours en réserve** (icône clignotante avec le nombre, à droite des emplacements du HUD) : seul Hackintosh peut l'installer dans l'arme. Un emplacement déverrouillé au niveau 10 ou 20 reste vide jusqu'au prochain passage chez lui.
 - **Réarrangement** : seulement chez **Hackintosh**, le hacker (chibi PixelLab : mulet blond, lunettes rondes, veste marron, tee-shirt blanc, gant électronique ; clin d'œil aux hackers des années 80), qui apparaît à 1:30 puis toutes les 2 min, à 7 u, et reste 40 s (le temps ne s'écoule que hors de sa zone). Rester 3 s dans sa zone (rayon 1,6 u) remplit la jauge et ouvre l'atelier, en pause. Toucher un fragment puis un emplacement pour les échanger.
 
+## Rendu de l'onde (v0.3)
+L'onde est dessinée en vrai pixel art par le code (`src/render/wave.ts`) : carrés de taille fixe (environ 1/13 d'unité) quel que soit le rayon, donc cohérente sur les ondes de Scission, de Sur kill → et sous Gonflette. Expansion en 0,22 s, flash tramé au centre, anneau de 6 couches (bord avant, bande, traînée tramée), puis dissolution pixel par pixel ; durée 0,55 s. Particules le long de l'anneau.
+
+Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : palette, forme du bord, particules, lueur des fissures. Un futur fragment élémentaire choisira simplement le style.
+| Style | Bord | Particules |
+|---|---|---|
+| Base | lisse, cyan | éclats de bitume qui volent en cloche |
+| Feu (brouillon) | ondulé, orange → rouge | flammèches qui montent et s'éteignent |
+| Foudre (brouillon) | zigzag qui change 20 fois/s, clignote | étincelles, arcs du centre vers l'anneau |
+
+En mode test, le menu pause a un bouton « Style d'onde » pour passer de l'un à l'autre. Prochaine étape envisagée : particules dessinées avec PixelLab (16–32 px), après validation d'une description en français.
+
 ## Mode test
 Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). Pour essayer les combinaisons de fragments :
 - Hackintosh est là dès le départ et ne part jamais ; si on s'éloigne à plus de 14 u, il réapparaît à 7 u.
@@ -89,3 +101,4 @@ Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). P
 - Les 5 emplacements sont ouverts dès le début.
 - L'atelier montre un **catalogue** illimité : toucher un fragment du catalogue puis un emplacement y pose une copie ; reposer un fragment sur le catalogue le retire. Bouton « Tout retirer ».
 - « Rejouer » relance en mode test.
+- Menu pause : bouton « Style d'onde » (Base, Feu, Foudre).

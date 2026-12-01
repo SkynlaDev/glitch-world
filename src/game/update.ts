@@ -1,6 +1,7 @@
 import { R, TAU, hyp, pick } from '../core/util';
 import { BOSS_TIME, HAMMER, MODE, UNLOCK, type EnemyType } from '../data/game-data';
 import { CARRIER, HACKER } from '../data/fragments';
+import { WAVE_LIFE } from '../data/wave-styles';
 import { chestCards, makeCards } from './cards';
 import { moveVector } from './input';
 import { G, bv, hooks, pSpeed, pickR, wDelay, type BossMove, type Enemy } from './state';
@@ -243,7 +244,7 @@ export function update(dt: number) {
   G.chests = G.chests.filter((c) => !c.got);
 
   for (const f of G.fx) f.t += dt;
-  G.fx = G.fx.filter((f) => f.t < 0.4);
+  G.fx = G.fx.filter((f) => f.t < (f.k === 'wave' ? WAVE_LIFE : 0.4));
   for (const n of G.nums) n.t += dt;
   G.nums = G.nums.filter((n) => n.t < 0.6);
   G.en = G.en.filter((e) => !e.dead);

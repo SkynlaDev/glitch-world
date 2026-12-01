@@ -1,7 +1,7 @@
 import { R, TAU, hyp } from '../core/util';
 import { FRAG_IDS, type FragId } from '../data/fragments';
 import { G, hooks, shake, wCrit, wCritD, type Weapon } from './state';
-import { fxp, hit, near } from './world';
+import { hit, near } from './world';
 
 /** Ce que produit la lecture d'une chaîne de fragments, de gauche à droite à partir de `from`. */
 export interface WaveSpec {
@@ -100,7 +100,7 @@ function pulse(w: Weapon, p: Pulse, dm: number, pull: boolean, onKill: (x: numbe
     if (pull) { const f = Math.min(9, d * 4); e.kx -= (dx / d) * f; e.ky -= (dy / d) * f }
     else { e.kx += (dx / d) * 7; e.ky += (dy / d) * 7 } // L'onde de choc repousse toujours (sauf Inversion, qui aspire).
   });
-  fxp('ring', p.x, p.y, col, p.r);
+  if (G.fx.length < 120) G.fx.push({ k: 'wave', x: p.x, y: p.y, c: col, r: p.r, dir: 1, t: 0, st: G.wstyle, s: Math.floor(R() * 1000) });
   return n;
 }
 
@@ -113,7 +113,7 @@ function slamFeel(x: number, y: number, r: number, n: number) {
   const k = Math.min(n, 12);
   shake(0.1 + 0.012 * k, 2 + 0.5 * k);
   if (n >= 8) G.hitstop = Math.max(G.hitstop, 0.05);
-  G.decals.push({ x, y, r, t: 0, seed: G.nid++ });
+  G.decals.push({ x, y, r, t: 0, seed: G.nid++, st: G.wstyle });
   if (G.decals.length > 6) G.decals.shift();
 }
 

@@ -1,5 +1,6 @@
 import { CRIT, WD, need, type BaubleId, type EnemyDef, type EnemyType, type WeaponId } from '../data/game-data';
 import { CARRIER, HACKER, SLOTS, type FragId } from '../data/fragments';
+import type { WaveStyleId } from '../data/wave-styles';
 
 export interface Weapon { id: WeaponId; dmg: number; spd: number; zone: number; over: number;
   /** Bonus de chance de critique (0,05 = +5 points) et de dégâts critiques (0,2 = +20 %). */
@@ -19,7 +20,8 @@ export interface Enemy {
 }
 export interface Projectile { x: number; y: number; vx: number; vy: number; life: number; dm: number; pierce: number; hs: Set<Enemy> }
 export interface EnemyShot { x: number; y: number; vx: number; vy: number; life: number }
-export interface Fx { k: 'ring' | 'arc' | 'boom' | 'pop'; x: number; y: number; c: string; r: number; dir: number; t: number }
+/** wave = onde de l'haltère en pixel art : st = style (feu, foudre…), s = graine de ses particules. */
+export interface Fx { k: 'ring' | 'arc' | 'boom' | 'pop' | 'wave'; x: number; y: number; c: string; r: number; dir: number; t: number; st?: WaveStyleId; s?: number }
 export interface DmgNum { x: number; y: number; v: number; t: number; crit?: boolean }
 /** t = âge (s) ; vx, vy = petit saut à l'apparition, avant que l'aimant puisse l'attirer. */
 export interface Orb { x: number; y: number; v: number; mag: number; t: number; vx: number; vy: number }
@@ -34,7 +36,7 @@ export interface GroundFrag { x: number; y: number; id: FragId; t: number }
 /** away = en mode test, il faut sortir de sa zone avant que la jauge reparte (sinon l'atelier se rouvre aussitôt). */
 export interface Hacker { x: number; y: number; life: number; fill: number; away?: boolean }
 /** Fissure laissée au sol par l'haltère (seed = forme). */
-export interface Decal { x: number; y: number; r: number; t: number; seed: number }
+export interface Decal { x: number; y: number; r: number; t: number; seed: number; st?: WaveStyleId }
 /** Sons joués par l'interface ; la logique ne fait que les nommer. */
 export type Sfx = 'slam' | 'hit' | 'kill' | 'pickup' | 'level' | 'hurt' | 'swing' | 'arrow' | 'boom' | 'chest' | 'frag' | 'glitch' | 'hack';
 export type BossMove = 'drop' | 'sample' | 'chenille' | 'raye';
@@ -59,6 +61,8 @@ export interface Game {
   chainBudget: number;
   /** Mode test : Hackintosh toujours là, 5 emplacements ouverts, catalogue illimité de fragments. */
   test: boolean;
+  /** Style de l'onde (plus tard choisi par les fragments élémentaires ; en mode test, depuis la pause). */
+  wstyle: WaveStyleId;
 }
 
 export interface Card { r: number; icon: string; tag: string; title: string; desc: string; lv: string; key?: string; apply: () => void }
@@ -90,7 +94,7 @@ export function newGame(test = false): Game {
     nx: { livreur: 60, casseur: 120, videur: 180, fetard: 240 }, nextElite: 120,
     boss: null, bossDone: false, tele: null, rewind: 0, shake: 0, shakeAmp: 0, hitstop: 0, decals: [], nid: 1, banner: null, dirty: 1,
     slots: Array(SLOTS.total).fill(null), open: SLOTS.start, bag: [], gfr: [],
-    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, test,
+    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, test, wstyle: 'base',
   };
   if (test) { G.open = SLOTS.total; G.banner = { t: 4, txt: 'Mode test · Hackintosh reste, tous les fragments sont dispo' } }
   return G;

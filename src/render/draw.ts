@@ -7,6 +7,8 @@ import { SPR, type Sprite } from './sprites';
 import { drawHackintosh, hackintoshReady } from './hackintosh';
 import { drawSteven, stevenReady } from './steven';
 import { drawZombie } from './zombies';
+import { drawWave } from './wave';
+import { WAVE_STYLES } from '../data/wave-styles';
 import { ctx, pat, view } from './view';
 
 const FONT_T = 'Silkscreen,monospace', FONT_B = 'VT323,monospace';
@@ -61,7 +63,7 @@ export function draw() {
         ctx.lineTo(x, y);
       }
       ctx.strokeStyle = `rgba(11,7,18,${0.85 * a})`; ctx.lineWidth = 3; ctx.stroke();
-      ctx.strokeStyle = `rgba(41,240,255,${0.25 * a})`; ctx.lineWidth = 1; ctx.stroke();
+      ctx.globalAlpha = 0.25 * a; ctx.strokeStyle = WAVE_STYLES[d.st ?? 'base'].crack; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
     }
   }
   // Cibles des météorites.
@@ -149,6 +151,7 @@ export function draw() {
     ctx.beginPath(); ctx.arc(X(r.x), Y(r.y), r.r * S, a0, gs[0] + TAU - 0.35); ctx.stroke();
   }
   for (const f of G.fx) {
+    if (f.k === 'wave') { if (vis(f.x, f.y, f.r + 2)) drawWave(f, X(f.x), Y(f.y), S); continue }
     const a = 1 - f.t / 0.4;
     ctx.globalAlpha = Math.max(0, a); ctx.strokeStyle = ctx.fillStyle = f.c;
     if (f.k === 'ring') {

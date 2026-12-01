@@ -287,6 +287,18 @@ describe('fragments de code', () => {
     expect(late.boucle).toBeGreaterThan(early.boucle * 2);
     expect(FRAG.boucle.r).toBe(4);
   });
+  it("l'onde laisse un effet pixel art au style choisi, qui dure WAVE_LIFE", () => {
+    G.en.length = 0; G.fx.length = 0; G.wstyle = 'feu';
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    const w = G.fx.find((f) => f.k === 'wave')!;
+    expect(w.st).toBe('feu');
+    expect(G.decals[G.decals.length - 1].st).toBe('feu');
+    G.state = 'play';
+    for (let i = 0; i < 30; i++) update(1 / 60);
+    expect(G.fx.includes(w)).toBe(true);
+    for (let i = 0; i < 30; i++) update(1 / 60);
+    expect(G.fx.includes(w)).toBe(false);
+  });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
       'Onde : dégâts ×1,6.', 'Sur kill → petite onde : 3 ronds en triangle.',

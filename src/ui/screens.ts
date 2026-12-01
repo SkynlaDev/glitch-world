@@ -3,6 +3,7 @@ import { fmt, mmss } from '../core/util';
 import { BAB, HEROES, MODE, RAR, UNLOCK, WD } from '../data/game-data';
 import { FICON, ICON } from '../data/icons';
 import { FRAG, FRAG_IDS, SLOTS } from '../data/fragments';
+import { WAVE_IDS, WAVE_STYLES } from '../data/wave-styles';
 import { describeChain, fragAt as at, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
 import { makeCards } from '../game/cards';
 import { G, bv, hooks, newGame, settings, wCrit, wCritD, wDelay, wDmg, wZone, type Card } from '../game/state';
@@ -74,6 +75,9 @@ export function pause() {
     ['Écran titre', menu],
     [`Son : ${audio.on ? 'oui' : 'non'}`, () => { setSound(!audio.on); G.state = 'play'; pause() }],
     [`Chiffres de dégâts : ${settings.showNums ? 'oui' : 'non'}`, () => { settings.showNums = !settings.showNums; G.state = 'play'; pause() }],
+    ...(G.test ? [[`Style d'onde : ${WAVE_STYLES[G.wstyle].n}`, () => {
+      G.wstyle = WAVE_IDS[(WAVE_IDS.indexOf(G.wstyle) + 1) % WAVE_IDS.length]; G.state = 'play'; pause();
+    }] as Btn] : []),
     ['Test : aller à 9:30', () => {
       G.t = Math.max(G.t, 570);
       for (const k of Object.keys(G.nx) as (keyof typeof UNLOCK)[]) G.nx[k] = Math.min(G.nx[k], 570);
