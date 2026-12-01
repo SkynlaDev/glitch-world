@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOSSD, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
+import { BOSSD, CHROMA, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
 import { bCard, chestCards, makeCards, rollR, trigCards } from '../src/game/cards';
-import { G, hooks, newGame, trigOpen, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
+import { G, hooks, newGame, pSpeed, trigOpen, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
-import { addXP, buildGrid, hit, hurt, rollFrag, spawn, spawnBoss, takeFrag } from '../src/game/world';
+import { addXP, buildGrid, hit, hurt, rollFrag, spawn, spawnBoss, spawnChroma, takeFrag } from '../src/game/world';
 import { FIRE } from '../src/game/weapons';
 import { BURN, CHILL, castChain, freezeChance, compile, describeChains, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
@@ -569,5 +569,49 @@ describe('déclencheurs', () => {
     expect(G.trigs[0].slots[2]).toBeNull(); // verrouillé avant le niveau 15
     while (G.lvl < 15) addXP(G.need);
     expect(trigOpen()).toBe(3);
+  });
+});
+
+describe('zombie chromatique', () => {
+  beforeEach(() => { G.en.length = 0; G.later.length = 0; G.main.crit = -1 });
+  it('apparaît à 2:30, jamais deux à la fois', () => {
+    G.state = 'play'; G.p.hp = G.p.maxhp = 1e9; G.nextCarrier = G.nextHacker = 1e9;
+    G.t = CHROMA.first; update(1 / 60);
+    expect(G.en.filter((e) => e.chroma).length).toBe(1);
+    G.t = G.nextChroma; update(1 / 60);
+    expect(G.en.filter((e) => e.chroma).length).toBe(1);
+  });
+  it('insensible au recul, au gel et à la brûlure, mais il prend les dégâts', () => {
+    const c0 = CHILL.chance; CHILL.chance = 1;
+    G.slots = ['glace', 'feu', null, null, null];
+    const z = spawnChroma(); z.x = 1; z.y = 0;
+    const hp0 = z.hp;
+    buildGrid();
+    castChain(G.main, 0, 0, 2.5, 10, { main: true });
+    CHILL.chance = c0;
+    expect(z.hp).toBeLessThan(hp0);
+    expect(z.kx).toBe(0);
+    expect(z.chillT ?? 0).toBe(0); expect(z.slowT ?? 0).toBe(0); expect(z.burnT ?? 0).toBe(0);
+    expect(z.max).toBeCloseTo(20 * CHROMA.hp);
+  });
+  it('tué, il lâche un prisme : Steven devient chromatique (invincible, rapide, blesse au contact)', () => {
+    const z = spawnChroma(); z.x = 3; z.y = 0;
+    hit(z, 1e9);
+    const pr = G.chests.find((c) => c.prism)!;
+    expect(pr).toBeTruthy();
+    G.state = 'play'; G.nextCarrier = G.nextHacker = G.nextChroma = 1e9;
+    const sp0 = pSpeed();
+    G.p.x = pr.x; G.p.y = pr.y;
+    update(1 / 60);
+    expect(G.p.chroma).toBeGreaterThan(CHROMA.dur - 0.1);
+    expect(offered).toBe(0); // pas de cartes : c'est un pouvoir, pas un coffre
+    expect(pSpeed()).toBeCloseTo(sp0 * CHROMA.pSpeed);
+    const hp = G.p.hp; G.p.inv = 0; hurt(50);
+    expect(G.p.hp).toBe(hp);
+    spawn('zombie', false, G.p.x + 0.5, G.p.y); const v = G.en[G.en.length - 1]; v.hp = v.max = 1e6;
+    for (let i = 0; i < 30; i++) update(1 / 60);
+    expect(v.hp).toBeLessThan(1e6);
+    for (let i = 0; i < 60 * CHROMA.dur; i++) update(1 / 60);
+    expect(G.p.chroma).toBeLessThanOrEqual(0);
   });
 });

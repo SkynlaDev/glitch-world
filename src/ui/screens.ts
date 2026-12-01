@@ -7,6 +7,7 @@ import { FRAG, FRAG_IDS, SLOTS } from '../data/fragments';
 import { WAVE_IDS, WAVE_STYLES } from '../data/wave-styles';
 import { describeChains, fragAt as at, openOf, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
 import { makeCards } from '../game/cards';
+import { spawnChroma } from '../game/world';
 import { G, bv, hooks, newGame, settings, wCrit, wCritD, wDelay, wDmg, wZone, type Card } from '../game/state';
 import { SPR, sil } from '../render/sprites';
 
@@ -77,6 +78,7 @@ export function pause() {
     ['Écran titre', menu],
     [`Son : ${audio.on ? 'oui' : 'non'}`, () => { setSound(!audio.on); G.state = 'play'; pause() }],
     [`Chiffres de dégâts : ${settings.showNums ? 'oui' : 'non'}`, () => { settings.showNums = !settings.showNums; G.state = 'play'; pause() }],
+    ...(G.test ? [['Test : zombie chromatique', () => { spawnChroma(); resume() }] as Btn] : []),
     ...(G.test ? [[`Style d'onde : ${WAVE_STYLES[G.wstyle].n}`, () => {
       G.wstyle = WAVE_IDS[(WAVE_IDS.indexOf(G.wstyle) + 1) % WAVE_IDS.length]; G.state = 'play'; pause();
     }] as Btn] : []),

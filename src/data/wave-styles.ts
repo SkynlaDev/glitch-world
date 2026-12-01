@@ -1,7 +1,7 @@
 /* Styles d'onde : palette, forme du bord, particules et trace au sol.
    Un futur fragment élémentaire (feu, foudre…) ne fera que choisir le style ; le dessin ne change pas. */
 
-export type WaveStyleId = 'base' | 'feu' | 'foudre' | 'glace';
+export type WaveStyleId = 'base' | 'feu' | 'foudre' | 'glace' | 'chroma';
 
 export interface WaveStyle {
   id: WaveStyleId; n: string;
@@ -35,6 +35,11 @@ export const WAVE_STYLES: Record<WaveStyleId, WaveStyle> = {
   glace: {
     id: 'glace', n: 'Glace', edge: '#ffffff', core: '#9fe8ff', trail: '#3a7bd5', shape: 'spiky',
     bit: 'shard', bits: ['#ffffff', '#bff4ff', '#6fc3ff'], flash: '#e8fbff', crack: '#bff4ff',
+  },
+  // Chromatique (Steven a volé le prisme) : couleurs recalculées à chaque image par drawWave, arc-en-ciel qui défile.
+  chroma: {
+    id: 'chroma', n: 'Chromatique', edge: '#ffffff', core: '#ff2e88', trail: '#29f0ff', shape: 'wavy',
+    bit: 'spark', bits: ['#ffffff', '#ffe14d', '#29f0ff'], flash: '#ffffff', crack: '#ffffff',
   },
 };
 export const WAVE_IDS = Object.keys(WAVE_STYLES) as WaveStyleId[];

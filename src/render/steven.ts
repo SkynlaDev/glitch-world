@@ -2,6 +2,7 @@ import { HAMMER } from '../data/game-data';
 import SHEETS from '../data/steven-sheets.json';
 import { G } from '../game/state';
 import { ctx, view } from './view';
+import { tintOver } from './chroma';
 
 /** Planches PixelLab de Steven chibi (48 px, 8 directions ; frappe en 4 directions). Voir tools/art/prepare_steven.py. */
 type SheetName = keyof typeof SHEETS;
@@ -33,6 +34,9 @@ export function drawSteven(x: number, y: number, scale: number) {
   } else {
     name = 'idle'; row = p.dir; frame = Math.floor(G.t * IDLE_FPS) % SHEETS.idle.frames;
   }
-  const s = SHEETS[name], w = s.cell * px;
-  ctx.drawImage(img[name], frame * s.cell, row * s.cell, s.cell, s.cell, Math.round(x - w / 2), Math.round(y - s.base * px), Math.round(w), Math.round(w));
+  const s = SHEETS[name], w = s.cell * px, dx = Math.round(x - w / 2), dy = Math.round(y - s.base * px);
+  ctx.drawImage(img[name], frame * s.cell, row * s.cell, s.cell, s.cell, dx, dy, Math.round(w), Math.round(w));
+  // Chromatique : arc-en-ciel par-dessus ; il clignote la dernière seconde et demie pour prévenir la fin.
+  if (p.chroma > 0 && (p.chroma > 1.5 || Math.floor(G.t * 10) % 2 === 0))
+    tintOver(img[name], frame * s.cell, row * s.cell, s.cell, s.cell, dx, dy, Math.round(w), Math.round(w), G.t, 0.6);
 }

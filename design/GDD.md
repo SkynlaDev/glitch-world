@@ -97,6 +97,11 @@ Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : pale
 
 En mode test, le menu pause a un bouton « Style d'onde » pour passer de l'un à l'autre. Prochaine étape envisagée : particules dessinées avec PixelLab (16–32 px), après validation d'une description en français.
 
+## Zombie chromatique (v0.4)
+Un zombie qui scintille en arc-en-ciel (bandes de couleurs qui défilent sur le sprite, étincelles autour). Il apparaît à **2:30** puis toutes les 2:30 à 3:00, jamais deux à la fois. Vitesse ×1,6, PV ×6, **insensible au recul, au gel et à la brûlure** (il prend quand même les dégâts et les arcs). Réglages : `CHROMA` dans `src/data/game-data.ts`.
+
+Tué, il lâche un **prisme** (losange arc-en-ciel). Le ramasser rend **Steven chromatique pendant 6 s** : invincible, vitesse ×1,3, et toutes les 0,2 s les zombies à moins de 1,1 u prennent 60 % des dégâts de l'haltère et sont repoussés. Son onde passe en arc-en-ciel. Il clignote la dernière seconde et demie. En mode test, le menu pause a un bouton « Test : zombie chromatique ».
+
 ## Déclencheurs (v0.4)
 La frappe a sa chaîne (5 emplacements). Les **déclencheurs** ne sont plus des fragments : chacun se débloque et arrive avec **sa propre chaîne** (3 emplacements, 2 ouverts, le 3e au niveau 15). Données : `src/data/triggers.ts`.
 

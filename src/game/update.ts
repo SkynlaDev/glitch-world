@@ -1,12 +1,12 @@
 import { R, TAU, hyp, pick } from '../core/util';
-import { BOSS_TIME, HAMMER, MODE, UNLOCK, type EnemyType } from '../data/game-data';
+import { BOSS_TIME, CHROMA, HAMMER, MODE, UNLOCK, type EnemyType } from '../data/game-data';
 import { CARRIER, HACKER } from '../data/fragments';
 import { WAVE_LIFE } from '../data/wave-styles';
 import { chestCards, makeCards, trigCards } from './cards';
 import { moveVector } from './input';
-import { G, bv, hooks, pSpeed, pickR, wDelay, type BossMove, type Enemy } from './state';
+import { G, bv, hooks, pSpeed, pickR, wDelay, wDmg, type BossMove, type Enemy } from './state';
 import { FIRE } from './weapons';
-import { addXP, buildGrid, fxp, hurt, hit, near, spawn, spawnBoss, takeFrag } from './world';
+import { addXP, buildGrid, fxp, hurt, hit, near, spawn, spawnBoss, spawnChroma, takeFrag } from './world';
 import { BURN, CHILL } from './chain';
 
 const MAX_EN = 260;
@@ -32,6 +32,11 @@ function director() {
       const a = R() * TAU, e = spawn('zombie', false, G.p.x + Math.cos(a) * 13, G.p.y + Math.sin(a) * 13);
       e.carry = true; e.hp = e.max = e.max * 2;
     }
+  }
+  // Zombie chromatique : jamais deux à la fois.
+  if (G.t >= G.nextChroma) {
+    G.nextChroma = G.t + CHROMA.every + R() * CHROMA.jitter;
+    if (!G.en.some((e) => e.chroma && !e.dead)) spawnChroma();
   }
   // Le hacker s'installe à quelques pas, le temps de passer réarranger ses fragments.
   // En mode test il ne part jamais : s'il est trop loin, il revient à quelques pas.
@@ -149,7 +154,7 @@ export function update(dt: number) {
     } else if (e.type === 'fetard' && (e.cd -= dt) <= 0) { e.cd = 2.5; G.pud.push({ x: e.x, y: e.y, life: 4 }) }
     // Disque rayé : tout le monde recule pendant 3 s.
     if (G.rewind > 0 && !e.boss && e.type !== 'livreur') { ux = -dx / dist; uy = -dy / dist; mv = 1.2 }
-    const s = e.d.sp * 4 * (e.elite ? 0.9 : 1) * mv * (e.slowT && e.slowT > 0 ? CHILL.slow : 1);
+    const s = e.d.sp * 4 * (e.elite ? 0.9 : 1) * mv * (e.chroma ? CHROMA.speed : e.slowT && e.slowT > 0 ? CHILL.slow : 1);
     e.x += (ux * s + e.kx) * dt; e.y += (uy * s + e.ky) * dt;
     e.kx *= 0.86; e.ky *= 0.86;
     // Trop loin : on le replace devant le joueur (les livreurs disparaissent).
@@ -233,6 +238,20 @@ export function update(dt: number) {
   G.gfr = G.gfr.filter((f) => f.t >= 0);
   G.chainBudget = Math.min(30, G.chainBudget + 20 * dt);
   if (G.hurtCd > 0) G.hurtCd -= dt;
+  // Steven chromatique : tout zombie qu'il touche prend des dégâts et recule, toutes les CHROMA.tick s.
+  if (p.chroma > 0) {
+    p.chroma -= dt;
+    if ((G.chromaTick -= dt) <= 0) {
+      G.chromaTick = CHROMA.tick;
+      const dm = wDmg(G.main) * CHROMA.dmg;
+      near(p.x, p.y, CHROMA.radius + 1, (e) => {
+        const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy) || 1;
+        if (d >= CHROMA.radius + e.r) return;
+        hit(e, dm);
+        if (!e.dead && !e.d.noKnock) { e.kx += (dx / d) * 9; e.ky += (dy / d) * 9 }
+      });
+    }
+  }
 
   // Hacker : la jauge se remplit dans sa zone et retombe dehors ; pleine, elle ouvre l'atelier (le jeu se met en pause).
   const hk = G.hacker;
@@ -252,7 +271,10 @@ export function update(dt: number) {
   for (const c of G.chests) if (G.state === 'play' && hyp(c.x - p.x, c.y - p.y) < 0.9) {
     c.got = true;
     hooks.sfx('chest');
-    if (c.trig) hooks.cards(trigCards(), 'Nouveau déclencheur', 'Choisis-en un : il arrive avec sa propre chaîne, à remplir chez Hackintosh.', false);
+    if (c.prism) {
+      G.p.chroma = CHROMA.dur;
+      G.banner = { t: 2.5, txt: `CHROMATIQUE ! ${CHROMA.dur} s d'invincibilité` };
+    } else if (c.trig) hooks.cards(trigCards(), 'Nouveau déclencheur', 'Choisis-en un : il arrive avec sa propre chaîne, à remplir chez Hackintosh.', false);
     else hooks.cards(chestCards(), "Coffre d'élite", 'Une babiole, rare ou mieux.', false);
   }
   G.chests = G.chests.filter((c) => !c.got);

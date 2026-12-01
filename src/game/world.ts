@@ -1,5 +1,5 @@
 import { R, TAU, hyp } from '../core/util';
-import { BOSSD, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
+import { BOSSD, CHROMA, ET, RAR, ZOMBIE_VARIANTS, need, type EnemyType } from '../data/game-data';
 import { FRAG, FRAG_IDS, SLOTS, type FragId } from '../data/fragments';
 import { rollR } from './cards';
 import { CHILL, fireTrigger } from './chain';
@@ -44,6 +44,13 @@ export function spawn(type: EnemyType, elite = false, x?: number, y?: number): E
   G.en.push(e);
   return e;
 }
+/** Zombie chromatique : à 14 u de Steven, PV × CHROMA.hp. */
+export function spawnChroma(): Enemy {
+  const a = R() * TAU, e = spawn('zombie', false, G.p.x + Math.cos(a) * 14, G.p.y + Math.sin(a) * 14);
+  e.chroma = true; e.hp = e.max = e.max * CHROMA.hp;
+  G.banner = { t: 3, txt: 'Zombie chromatique ! Tue-le pour voler son pouvoir' };
+  return e;
+}
 export function spawnBoss() {
   const b = spawn('zombie', false, G.p.x, G.p.y - 11);
   Object.assign(b, { boss: true, d: BOSSD, hp: BOSSD.hp, max: BOSSD.hp, r: BOSSD.r, atk: 2.5 });
@@ -53,7 +60,7 @@ export function spawnBoss() {
 
 export function hurt(d: number) {
   const p = G.p;
-  if (p.inv > 0 || G.state !== 'play') return;
+  if (p.inv > 0 || p.chroma > 0 || G.state !== 'play') return;
   p.hp -= d * taken(); p.inv = 0.5; shake(0.18, 6);
   hooks.hurt(d); hooks.sfx('hurt');
   if (p.hp <= 0) { p.hp = 0; hooks.end(false); return }
@@ -74,6 +81,7 @@ export function kill(e: Enemy) {
   hooks.sfx('kill');
   if (e.boss) { G.boss = null; G.bossDone = true; fxp('boom', e.x, e.y, '#ff2e88', 4); hooks.end(true); return }
   addOrb(e.x, e.y, e.elite ? 10 : 1);
+  if (e.chroma) G.chests.push({ x: e.x, y: e.y, prism: true });
   if (e.carry) G.gfr.push({ x: e.x, y: e.y, id: rollFrag(), t: 0 });
   // Élite : coffre de babioles, ou cartouche de déclencheur si un palier de TRIGS.unlockAt est passé.
   if (e.elite) {

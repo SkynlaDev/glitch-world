@@ -4,6 +4,7 @@ import { G, type Enemy } from '../game/state';
 import { dirIndex } from '../game/update';
 import { STEVEN_PX_U } from './steven';
 import { ctx, view } from './view';
+import { tintOver } from './chroma';
 
 /** Planches de marche PixelLab des zombies chibi (une par variante, 8 directions). Voir tools/art/prepare_zombies.py. */
 interface Sheet { cell: number; rows: number; frames: number; base: number }
@@ -58,5 +59,7 @@ export function drawZombie(e: Enemy, x: number, y: number, scale: number, white:
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
   draw(0);
+  // Zombie chromatique : teinte arc-en-ciel qui défile par-dessus le sprite.
+  if (e.chroma && !white) tintOver(src, frame * m.cell, row * m.cell, m.cell, m.cell, Math.round(x - w / 2), Math.round(y - m.base * px), Math.round(w), Math.round(w), G.t + e.id * 0.1, 0.7);
   return m.base * px;
 }

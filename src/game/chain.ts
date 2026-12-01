@@ -150,7 +150,7 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, ev: Events, col: st
     if (d >= p.r + e.r) return;
     const c = R() < wCrit(w), dd = c ? dm * wCritD(w) : dm;
     // Glace : ralentit toujours ; parfois gèle (avant le coup, pour que ce coup profite déjà de la fragilité).
-    if (s.chill) {
+    if (s.chill && !e.chroma) {
       e.slowT = CHILL.slowDur;
       const can = !(e.chillT && e.chillT > 0) && !(e.chillCd && e.chillCd > 0) && (!e.boss || CHILL.boss);
       if (can && R() < freezeChance(s.chill)) { e.chillT = CHILL.dur; e.kx = e.ky = 0 }
@@ -159,13 +159,13 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, ev: Events, col: st
     touched.push(e);
     if (c) ev.crit(e);
     // Feu : la brûlure se rallume (la plus forte l'emporte), elle ne se cumule pas.
-    if (s.burn && !e.dead) { e.burnT = BURN.dur; e.burnD = Math.max(e.burnD ?? 0, (dd * BURN.part * s.burn) / BURN.dur) }
+    if (s.burn && !e.dead && !e.chroma) { e.burnT = BURN.dur; e.burnD = Math.max(e.burnD ?? 0, (dd * BURN.part * s.burn) / BURN.dur) }
     if (e.dead) { ev.kill(e.x, e.y); return }
-    if (e.d.noKnock) return;
+    if (e.d.noKnock || e.chroma) return;
     if (pull) { const f = Math.min(9, d * 4); e.kx -= (dx / d) * f; e.ky -= (dy / d) * f }
     else { e.kx += (dx / d) * 7; e.ky += (dy / d) * 7 } // L'onde de choc repousse toujours (sauf Inversion, qui aspire).
   });
-  if (G.fx.length < 120) G.fx.push({ k: 'wave', x: p.x, y: p.y, c: col, r: p.r, dir: 1, t: 0, st: s.style ?? G.wstyle, s: Math.floor(R() * 1000) });
+  if (G.fx.length < 120) G.fx.push({ k: 'wave', x: p.x, y: p.y, c: col, r: p.r, dir: 1, t: 0, st: G.p.chroma > 0 ? 'chroma' : s.style ?? G.wstyle, s: Math.floor(R() * 1000) });
   if (s.shock) for (const e of touched) shock(e, dm * SHOCK.part, s.shock, ev.kill);
   return n;
 }

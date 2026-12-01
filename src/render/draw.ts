@@ -7,7 +7,8 @@ import { SPR, type Sprite } from './sprites';
 import { drawHackintosh, hackintoshReady } from './hackintosh';
 import { drawSteven, stevenReady } from './steven';
 import { drawZombie } from './zombies';
-import { drawBolt, drawBurn, drawChill, drawIceBlock, drawWave } from './wave';
+import { drawBolt, drawBurn, drawChill, drawIceBlock, drawWave, waveP } from './wave';
+import { rainbow, sparkles } from './chroma';
 import { WAVE_STYLES } from '../data/wave-styles';
 import { ctx, pat, view } from './view';
 
@@ -94,6 +95,7 @@ export function draw() {
     shadow(X(c.x), Y(c.y), 0.4 * S);
     // Cartouche de déclencheur : grosse puce violette qui flotte ; sinon le coffre de babioles.
     if (c.trig) drawChip(X(c.x), Y(c.y) - 0.5 * S + Math.sin(G.t * 4) * 3, 0.75 * S, '#b45cff');
+    else if (c.prism) drawPrism(X(c.x), Y(c.y) - 0.6 * S + Math.sin(G.t * 4) * 3, S);
     else dS(SPR.chest, X(c.x), Y(c.y), (S / 16) * 1.4, false, false);
   }
   // Fragments de code au sol : puce « </> » qui flotte, à la couleur de sa rareté.
@@ -252,8 +254,10 @@ function drawPlayer(sh: number) {
   const ps = 1 + (p.st >= 10 ? 0.1 : 0) + (p.st >= 20 ? 0.1 : 0), px = (S / 16) * ps, x = W / 2 + sh, y = H / 2 + sh;
   shadow(x, y, 0.55 * S * ps);
   if (!(p.inv > 0 && Math.floor(G.t * 20) % 2)) {
-    if (stevenReady()) drawSteven(x, y, ps);
-    else {
+    if (stevenReady()) {
+      drawSteven(x, y, ps);
+      if (p.chroma > 0) sparkles(x, y, 1.5 * S * ps, waveP(S), G.t, 0);
+    } else {
       // Repli tant que les planches PixelLab chargent : l'ancien sprite 16 px.
       const bob = p.mv ? Math.abs(Math.sin(G.t * 12)) * px : 0;
       dS(p.mv && Math.floor(G.t * 8) % 2 ? SPR.stevenB : SPR.steven, x, y - bob, px, p.face < 0, false);
@@ -291,6 +295,7 @@ function drawEnemy(e: Enemy, x: number, y: number) {
     const h = drawZombie(e, x, y, e.elite ? 1.3 : 1, white);
     if (h && e.carry) drawChip(x, y - h - 0.45 * S + Math.sin(G.t * 5) * 2, 0.36 * S, '#ff2e88');
     if (h && e.burnT && e.burnT > 0) drawBurn(x, y - h, S, G.t, e.id);
+    if (h && e.chroma) sparkles(x, y, h, waveP(S), G.t, e.id);
     if (h && e.chillT && e.chillT > 0) drawIceBlock(x, y, y - h, S, e.id, G.t, e.chillT);
     else if (h && e.slowT && e.slowT > 0) drawChill(x, y, y - h, S, e.id, G.t);
     if (h) {
@@ -320,3 +325,14 @@ function drawEnemy(e: Enemy, x: number, y: number) {
   }
 }
 
+/** Prisme lâché par le zombie chromatique : losange en pixels aux couleurs de l'arc-en-ciel qui défilent. */
+function drawPrism(x: number, y: number, S: number) {
+  const P = waveP(S), n = 4;
+  for (let j = -n; j <= n; j++) {
+    const w = n - Math.abs(j);
+    for (let i = -w; i <= w; i++) {
+      ctx.fillStyle = Math.abs(i) === w || Math.abs(j) === n ? '#ffffff' : rainbow(G.t, i + j);
+      ctx.fillRect(Math.round(x / P) * P + i * P, Math.round(y / P) * P + j * P, P, P);
+    }
+  }
+}

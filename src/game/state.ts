@@ -1,4 +1,4 @@
-import { CRIT, WD, need, type BaubleId, type EnemyDef, type EnemyType, type WeaponId } from '../data/game-data';
+import { CHROMA, CRIT, WD, need, type BaubleId, type EnemyDef, type EnemyType, type WeaponId } from '../data/game-data';
 import { CARRIER, HACKER, SLOTS, type FragId } from '../data/fragments';
 import type { WaveStyleId } from '../data/wave-styles';
 import { TRIGS, type TrigId } from '../data/triggers';
@@ -7,6 +7,8 @@ export interface Weapon { id: WeaponId; dmg: number; spd: number; zone: number; 
   /** Bonus de chance de critique (0,05 = +5 points) et de dégâts critiques (0,2 = +20 %). */
   crit: number; critD: number; sp: Record<string, number>; t: number; side: number; lv: number }
 export interface Player { x: number; y: number; hp: number; maxhp: number; face: number; inv: number; slow: number; st: number; dec: number; lastHit: number; mv: boolean;
+  /** Temps restant en mode chromatique (prisme du zombie chromatique) : invincible, rapide, blesse au contact. */
+  chroma: number;
   /** Direction 0–7 dans l'ordre des planches : S, SE, E, NE, N, NW, W, SW. */
   dir: number;
   /** Animation de frappe : temps écoulé (−1 = aucune) et durée totale. */
@@ -18,6 +20,8 @@ export interface Enemy {
   variant: number;
   /** Porteur : il scintille et lâche un fragment de code en mourant. */
   carry?: boolean;
+  /** Zombie chromatique : arc-en-ciel, rapide, insensible au recul, au gel et à la brûlure ; lâche un prisme. */
+  chroma?: boolean;
   /** Brûlure (fragment Feu) : temps restant, dégâts par seconde, prochain tic. */
   burnT?: number; burnD?: number; burnTick?: number;
   /** Glace : temps de ralentissement restant ; temps restant dans le glaçon ; immunité au gel après le dégel. */
@@ -35,7 +39,7 @@ export type HitSrc = 'burn' | 'arc';
 export interface Orb { x: number; y: number; v: number; mag: number; t: number; vx: number; vy: number }
 export interface Puddle { x: number; y: number; life: number }
 /** trig = cartouche de déclencheur (élite) : ouvre le choix d'un déclencheur au lieu de babioles. */
-export interface Chest { x: number; y: number; got?: boolean; trig?: boolean }
+export interface Chest { x: number; y: number; got?: boolean; trig?: boolean; prism?: boolean }
 /** Un déclencheur débloqué et sa chaîne de fragments. */
 export interface Trigger { id: TrigId; slots: (FragId | null)[] }
 export interface Meteor { x: number; y: number; t: number; z: number; dm: number }
@@ -68,6 +72,8 @@ export interface Game {
   /** Fragments de code : emplacements de l'arme (null = vide), nombre ouverts, réserve, fragments au sol. */
   slots: (FragId | null)[]; open: number; bag: FragId[]; gfr: GroundFrag[];
   hacker: Hacker | null; nextHacker: number; nextCarrier: number;
+  /** Prochain zombie chromatique (s) ; prochain tic de dégâts de contact quand Steven est chromatique. */
+  nextChroma: number; chromaTick: number;
   /** Ondes déclenchées encore autorisées (se recharge avec le temps) : borne les réactions en chaîne. */
   chainBudget: number;
   /** Mode test : Hackintosh toujours là, 5 emplacements ouverts, catalogue illimité de fragments. */
@@ -101,13 +107,13 @@ export const newW = (id: WeaponId): Weapon => ({ id, dmg: 0, spd: 0, zone: 0, ov
 export function newGame(test = false): Game {
   G = {
     t: 0, state: 'play',
-    p: { x: 0, y: 0, hp: 120, maxhp: 120, face: 1, inv: 0, slow: 0, st: 0, dec: 0, lastHit: 9, mv: false, dir: 0, atkT: -1, atkD: 0 },
+    p: { x: 0, y: 0, hp: 120, maxhp: 120, face: 1, inv: 0, slow: 0, st: 0, dec: 0, lastHit: 9, mv: false, dir: 0, atkT: -1, atkD: 0, chroma: 0 },
     en: [], orbs: [], pr: [], ep: [], fx: [], nums: [], pud: [], chests: [], met: [], rings: [], later: [],
     lvl: 1, xp: 0, need: need(1), kills: 0, bab: {}, babN: {}, main: newW('main'), sec: null, rerolls: 0, pendingLv: 0, lvTimes: [],
     nx: { livreur: 60, casseur: 120, videur: 180, fetard: 240 }, nextElite: 120,
     boss: null, bossDone: false, tele: null, rewind: 0, shake: 0, shakeAmp: 0, hitstop: 0, decals: [], nid: 1, banner: null, dirty: 1,
     slots: Array(SLOTS.total).fill(null), open: SLOTS.start, bag: [], gfr: [],
-    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, test, wstyle: 'base', trigs: [], trigGiven: 0, slams: 0, hurtCd: 0,
+    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, nextChroma: CHROMA.first, chromaTick: 0, test, wstyle: 'base', trigs: [], trigGiven: 0, slams: 0, hurtCd: 0,
   };
   if (test) { G.open = SLOTS.total; G.banner = { t: 4, txt: 'Mode test · Hackintosh reste, tous les fragments sont dispo' } }
   return G;
@@ -124,7 +130,7 @@ export const bv = (id: BaubleId): number => G.bab[id] || 0;
 export const bDmg = () => 0.05 * bv('prot');
 export const bZone = () => 0.05 * bv('perche');
 export const bSpd = () => 0.04 * bv('cafe');
-export const pSpeed = () => 4 * 0.9 * (1 + 0.05 * bv('chaus')) * (G.p.slow > 0 ? 0.7 : 1);
+export const pSpeed = () => 4 * 0.9 * (1 + 0.05 * bv('chaus')) * (G.p.slow > 0 ? 0.7 : 1) * (G.p.chroma > 0 ? CHROMA.pSpeed : 1);
 export const pickR = () => 2.2 * (1 + 0.15 * bv('aimant'));
 export const taken = () => Math.max(0.4, 1 - 0.04 * bv('casque'));
 /** Dégâts = base × (1 + caractéristiques de l'arme + débordement) × (1 + babioles) */

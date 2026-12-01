@@ -4,6 +4,8 @@ import { TAU } from '../core/util';
 import { WAVE_LIFE, WAVE_STYLES, type WaveStyle } from '../data/wave-styles';
 import type { Fx } from '../game/state';
 import { ctx } from './view';
+import { rainbow } from './chroma';
+import { G } from '../game/state';
 
 /** Hasard déterministe dans [0, 1[ à partir d'entiers. */
 const hash = (a: number, b = 0, c = 0) => {
@@ -46,7 +48,8 @@ export function drawWave(f: Fx, cx: number, cy: number, S: number) {
   const zig = Math.floor(t * 20);
   for (let L = 0; L < layers.length; L++) {
     const [col, early] = layers[L];
-    ctx.fillStyle = col; ctx.globalAlpha = flick;
+    // Chromatique : chaque couche a sa couleur de l'arc-en-ciel, qui défile.
+    ctx.fillStyle = f.st === 'chroma' && L > 0 ? rainbow(G.t, L) : col; ctx.globalAlpha = flick;
     const rl = R - L * P;
     if (rl <= P) continue;
     ctx.beginPath();

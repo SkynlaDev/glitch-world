@@ -61,6 +61,14 @@ export const BOSS_TIME = 600;
  *  Repasser à true pour réactiver les ennemis spéciaux (livreur, casseur, videur, fêtard) et DJ Overflow. */
 export const MODE = { specials: false, boss: false, secondary: false };
 
+/**
+ * Zombie chromatique : il scintille en arc-en-ciel, fonce (vitesse × speed), a hp × les PV d'un zombie et ignore
+ * recul, gel et brûlure. Tué, il lâche un prisme : Steven devient chromatique pendant dur s (invincible,
+ * vitesse × pSpeed, et toutes les tick s les zombies à moins de radius u prennent dmg × les dégâts de l'haltère).
+ * Il apparaît à first s puis toutes les every à every + jitter s, jamais deux à la fois.
+ */
+export const CHROMA = { first: 150, every: 150, jitter: 30, hp: 6, speed: 1.6, dur: 6, pSpeed: 1.3, tick: 0.2, radius: 1.1, dmg: 0.6 };
+
 /** Variantes visuelles du zombie (même comportement) : poids de tirage. */
 export const ZOMBIE_VARIANTS = [
   { id: 'normal', w: 60 },
