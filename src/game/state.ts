@@ -31,7 +31,8 @@ export interface Later { t: number; fn: () => void }
 /** Fragment de code tombé au sol. */
 export interface GroundFrag { x: number; y: number; id: FragId; t: number }
 /** Le hacker : rester dans sa zone remplit la jauge (fill 0→1), puis l'interface s'ouvre. */
-export interface Hacker { x: number; y: number; life: number; fill: number }
+/** away = en mode test, il faut sortir de sa zone avant que la jauge reparte (sinon l'atelier se rouvre aussitôt). */
+export interface Hacker { x: number; y: number; life: number; fill: number; away?: boolean }
 /** Fissure laissée au sol par l'haltère (seed = forme). */
 export interface Decal { x: number; y: number; r: number; t: number; seed: number }
 /** Sons joués par l'interface ; la logique ne fait que les nommer. */
@@ -56,6 +57,8 @@ export interface Game {
   hacker: Hacker | null; nextHacker: number; nextCarrier: number;
   /** Ondes déclenchées encore autorisées (se recharge avec le temps) : borne les réactions en chaîne. */
   chainBudget: number;
+  /** Mode test : Hackintosh toujours là, 5 emplacements ouverts, catalogue illimité de fragments. */
+  test: boolean;
 }
 
 export interface Card { r: number; icon: string; tag: string; title: string; desc: string; lv: string; key?: string; apply: () => void }
@@ -78,7 +81,7 @@ export const hooks = {
 
 export const newW = (id: WeaponId): Weapon => ({ id, dmg: 0, spd: 0, zone: 0, over: 0, crit: 0, critD: 0, sp: {}, t: 0.4, side: 1, lv: 1 });
 
-export function newGame(): Game {
+export function newGame(test = false): Game {
   G = {
     t: 0, state: 'play',
     p: { x: 0, y: 0, hp: 120, maxhp: 120, face: 1, inv: 0, slow: 0, st: 0, dec: 0, lastHit: 9, mv: false, dir: 0, atkT: -1, atkD: 0 },
@@ -87,8 +90,9 @@ export function newGame(): Game {
     nx: { livreur: 60, casseur: 120, videur: 180, fetard: 240 }, nextElite: 120,
     boss: null, bossDone: false, tele: null, rewind: 0, shake: 0, shakeAmp: 0, hitstop: 0, decals: [], nid: 1, banner: null, dirty: 1,
     slots: Array(SLOTS.total).fill(null), open: SLOTS.start, bag: [], gfr: [],
-    hacker: null, nextHacker: HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30,
+    hacker: null, nextHacker: test ? 0 : HACKER.first, nextCarrier: CARRIER.first, chainBudget: 30, test,
   };
+  if (test) { G.open = SLOTS.total; G.banner = { t: 4, txt: 'Mode test · Hackintosh reste, tous les fragments sont dispo' } }
   return G;
 }
 

@@ -5,6 +5,7 @@ import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/ga
 import { dirIndex, update } from '../src/game/update';
 import { addXP, buildGrid, hit, spawn, takeFrag } from '../src/game/world';
 import { castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
+import { FRAG_IDS } from '../src/data/fragments';
 import { SLOTS } from '../src/data/fragments';
 
 let ended: boolean | null, offered: number;
@@ -320,5 +321,39 @@ describe('fragments de code', () => {
     for (let i = 0; i < 60 * 4 && G.state === 'play'; i++) { G.p.x = hk.x; G.p.y = hk.y; update(1 / 60) }
     expect(opened).toBe(1);
     expect(G.hacker).toBeNull();
+  });
+});
+
+describe('mode test', () => {
+  it('Hackintosh est là tout de suite, ne part jamais et revient si on s\'éloigne', () => {
+    newGame(true);
+    let opened = 0;
+    hooks.hack = () => { opened++; G.state = 'play' };
+    expect(G.open).toBe(SLOTS.total);
+    update(1 / 60);
+    expect(G.hacker).toBeTruthy();
+    // Loin de sa zone longtemps : il reste.
+    for (let i = 0; i < 60 * 60; i++) { G.p.hp = G.p.maxhp; update(1 / 60) }
+    expect(G.hacker).toBeTruthy();
+    // On entre dans sa zone : l'atelier s'ouvre, il reste, et ne se rouvre pas tant qu'on ne ressort pas.
+    const hk = G.hacker!;
+    for (let i = 0; i < 60 * 8; i++) { G.p.x = hk.x; G.p.y = hk.y; G.p.hp = G.p.maxhp; update(1 / 60) }
+    expect(opened).toBe(1);
+    expect(G.hacker).toBe(hk);
+    // On s'éloigne beaucoup : il revient à quelques pas.
+    G.p.x += 40;
+    update(1 / 60);
+    expect(Math.hypot(G.hacker!.x - G.p.x, G.hacker!.y - G.p.y)).toBeLessThan(10);
+  });
+  it('le catalogue pose une copie illimitée ; y reposer un fragment le retire', () => {
+    newGame(true);
+    swapFrag({ z: 'cat', i: FRAG_IDS.indexOf('scission') }, { z: 'slot', i: 0 });
+    swapFrag({ z: 'cat', i: FRAG_IDS.indexOf('scission') }, { z: 'slot', i: 4 });
+    expect(G.slots).toEqual(['scission', null, null, null, 'scission']);
+    swapFrag({ z: 'cat', i: 0 }, { z: 'bag', i: 0 });
+    expect(G.bag).toEqual([FRAG_IDS[0]]);
+    swapFrag({ z: 'slot', i: 0 }, { z: 'cat', i: 2 });
+    swapFrag({ z: 'bag', i: 0 }, { z: 'cat', i: 0 });
+    expect(G.slots[0]).toBeNull(); expect(G.bag).toEqual([]);
   });
 });

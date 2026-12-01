@@ -2,7 +2,7 @@ import { audio, setSound } from '../audio/sfx';
 import { fmt, mmss } from '../core/util';
 import { BAB, HEROES, MODE, RAR, UNLOCK, WD } from '../data/game-data';
 import { FICON, ICON } from '../data/icons';
-import { FRAG, SLOTS } from '../data/fragments';
+import { FRAG, FRAG_IDS, SLOTS } from '../data/fragments';
 import { describeChain, fragAt as at, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
 import { makeCards } from '../game/cards';
 import { G, bv, hooks, newGame, settings, wCrit, wCritD, wDelay, wDmg, wZone, type Card } from '../game/state';
@@ -115,12 +115,13 @@ export function showHack() {
   };
   wrap.append(row('Onde →', G.slots.map((_, i) => mk({ z: 'slot', i }, i >= G.open)), 'chain'));
   wrap.append(row('Réserve', [...G.bag.map((_, i) => mk({ z: 'bag', i })), mk({ z: 'bag', i: G.bag.length })], 'bag'));
+  if (G.test) wrap.append(row('Catalogue', FRAG_IDS.map((_, i) => mk({ z: 'cat', i })), 'bag cat'));
   const info = document.createElement('div');
   info.className = 'finfo';
   const sf = sel ? at(sel) : null;
   info.innerHTML = sf
     ? `<strong></strong> <code></code><p></p><p class="hint">Touche un autre emplacement pour l'échanger.</p>`
-    : '<p class="hint">Touche un fragment, puis l’emplacement où le mettre. L’ordre compte : la chaîne se lit de gauche à droite.</p>';
+    : `<p class="hint">Touche un fragment, puis l’emplacement où le mettre. L’ordre compte : la chaîne se lit de gauche à droite.${G.test ? ' Mode test : le catalogue pose une copie ; repose un fragment sur le catalogue pour le retirer.' : ''}</p>`;
   if (sf) {
     info.querySelector('strong')!.textContent = FRAG[sf].n;
     info.querySelector('code')!.textContent = FRAG[sf].code;
@@ -131,7 +132,9 @@ export function showHack() {
   for (const l of describeChain(G.slots)) { const li = document.createElement('li'); li.textContent = l; res.append(li) }
   wrap.append(info, res);
   box.append(wrap);
-  overlay('Hackintosh', 'Réarrange tes fragments de code.', [['Terminer', () => { sel = null; resume() }, true]]);
+  const btns: Btn[] = [['Terminer', () => { sel = null; resume() }, true]];
+  if (G.test) btns.push(['Tout retirer', () => { G.slots.fill(null); G.bag = []; G.dirty = 1; sel = null; showHack() }]);
+  overlay('Hackintosh', G.test ? 'Mode test : compose ta chaîne.' : 'Réarrange tes fragments de code.', btns);
 }
 
 export function togglePause() { if (G?.state === 'pause') resume(); else pause() }
@@ -142,7 +145,7 @@ export function endRun(win: boolean) {
   $('cards').innerHTML = '';
   $('cards').classList.remove('menu');
   $('cards').append(buildList());
-  const btns: Btn[] = [['Rejouer', start, true], ['Écran titre', menu]];
+  const btns: Btn[] = [['Rejouer', () => start(G.test), true], ['Écran titre', menu]];
   if (win) btns.splice(1, 0, ['Continuer en endless', () => { resume(); G.bossDone = true; G.boss = null }]);
   overlay(win ? 'Victoire !' : 'Game over', `${win ? (MODE.boss ? 'DJ Overflow est tombé. ' : 'Tu as tenu 10 minutes. ') : ''}${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués`, btns, lv ? `Niveaux gagnés à : ${lv}` : '');
 }
@@ -183,12 +186,12 @@ export function menu() {
   if (h.on) { row('PV', h.hp!); row('Vitesse', h.spd!); row('Arme', h.arme!); row('Passif', h.pas!) }
   else row('Déblocage', h.lock!);
   box.append(f);
-  overlay('GlitchWorld', MODE.boss ? "Choisis ton avatar. La rue des boîtes de nuit t'attend : survis 10 minutes et bats DJ Overflow." : "Choisis ton avatar. La rue des boîtes de nuit grouille de zombies : tiens 10 minutes.", h.on ? [['Incarner', start, true]] : [],
+  overlay('GlitchWorld', MODE.boss ? "Choisis ton avatar. La rue des boîtes de nuit t'attend : survis 10 minutes et bats DJ Overflow." : "Choisis ton avatar. La rue des boîtes de nuit grouille de zombies : tiens 10 minutes.", h.on ? [['Incarner', () => start(), true], ['Mode test', () => start(true)]] : [],
     "Mobile : pose le pouce n'importe où et glisse. PC : ZQSD, WASD ou flèches, 1 2 3 pour les cartes, Échap pour la pause. Manette : stick ou croix pour bouger et choisir, A pour valider, B pour revenir, Start pour la pause. Glitchs, hacker et marchand arrivent dans une prochaine version.");
 }
 
-export function start() {
-  newGame();
+export function start(test = false) {
+  newGame(test);
   hideOv();
   $('hud').classList.remove('hide');
   G.state = 'play';

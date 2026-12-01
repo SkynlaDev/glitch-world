@@ -32,12 +32,14 @@ function director() {
     }
   }
   // Le hacker s'installe à quelques pas, le temps de passer réarranger ses fragments.
-  if (!G.hacker && G.t >= G.nextHacker) {
+  // En mode test il ne part jamais : s'il est trop loin, il revient à quelques pas.
+  if (G.test && G.hacker && hyp(G.hacker.x - G.p.x, G.hacker.y - G.p.y) > 2 * HACKER.dist) G.hacker = null;
+  if (!G.hacker && (G.test || G.t >= G.nextHacker)) {
     G.nextHacker = G.t + HACKER.every;
     const a = R() * TAU;
     G.hacker = { x: G.p.x + Math.cos(a) * HACKER.dist, y: G.p.y + Math.sin(a) * HACKER.dist, life: HACKER.life, fill: 0 };
     const n = G.bag.length;
-    G.banner = { t: 3, txt: n ? `Hackintosh est là · ${n} fragment${n > 1 ? 's' : ''} à installer` : 'Hackintosh est là · reste dans sa zone' };
+    if (!G.test) G.banner = { t: 3, txt: n ? `Hackintosh est là · ${n} fragment${n > 1 ? 's' : ''} à installer` : 'Hackintosh est là · reste dans sa zone' };
   }
   const ev = { livreur: Math.max(2.2, 6 - 0.3 * m), casseur: Math.max(3, 8 - 0.4 * m), videur: Math.max(8, 22 - m), fetard: Math.max(4, 10 - 0.5 * m) };
   for (const t of Object.keys(ev) as (keyof typeof ev)[]) {
@@ -222,9 +224,14 @@ export function update(dt: number) {
   const hk = G.hacker;
   if (hk) {
     const inside = hyp(hk.x - p.x, hk.y - p.y) < HACKER.radius;
-    hk.fill = Math.max(0, hk.fill + (inside ? dt / HACKER.fill : -dt / HACKER.fill / 2));
-    hk.life -= inside ? 0 : dt;
-    if (hk.fill >= 1 && G.state === 'play') { G.hacker = null; hooks.sfx('hack'); hooks.hack() }
+    if (hk.away && !inside) hk.away = false;
+    if (!hk.away) hk.fill = Math.max(0, hk.fill + (inside ? dt / HACKER.fill : -dt / HACKER.fill / 2));
+    if (!G.test) hk.life -= inside ? 0 : dt;
+    if (hk.fill >= 1 && G.state === 'play') {
+      // Mode test : il reste sur place ; il faudra ressortir de sa zone pour rouvrir l'atelier.
+      if (G.test) { hk.fill = 0; hk.away = true } else G.hacker = null;
+      hooks.sfx('hack'); hooks.hack();
+    }
     else if (hk.life <= 0) { G.hacker = null; G.banner = { t: 2, txt: 'Le hacker est parti' } }
   }
 

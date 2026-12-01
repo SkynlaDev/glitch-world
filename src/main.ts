@@ -39,5 +39,5 @@ requestAnimationFrame(frame);
 Object.assign(window, {
   __G: () => G,
   __step: (n: number, dt = 1 / 60) => { for (let i = 0; i < n && G.state === 'play'; i++) update(dt) },
-  __start: start,
+  __start: (test = false) => start(test),
 });

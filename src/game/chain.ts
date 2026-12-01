@@ -1,5 +1,5 @@
 import { R, TAU, hyp } from '../core/util';
-import type { FragId } from '../data/fragments';
+import { FRAG_IDS, type FragId } from '../data/fragments';
 import { G, hooks, shake, wCrit, wCritD, type Weapon } from './state';
 import { fxp, hit, near } from './world';
 
@@ -137,13 +137,25 @@ export function describeChain(slots: readonly (FragId | null)[]): string[] {
   return out;
 }
 
-/** Position d'un fragment dans l'atelier : emplacement de l'arme ou réserve. */
-export type FragPos = { z: 'slot' | 'bag'; i: number };
-export const fragAt = (p: FragPos): FragId | null => (p.z === 'slot' ? G.slots[p.i] : G.bag[p.i] ?? null);
+/** Position d'un fragment dans l'atelier : emplacement de l'arme, réserve, ou catalogue illimité (mode test). */
+export type FragPos = { z: 'slot' | 'bag' | 'cat'; i: number };
+export const fragAt = (p: FragPos): FragId | null =>
+  p.z === 'slot' ? G.slots[p.i] : p.z === 'cat' ? FRAG_IDS[p.i] ?? null : G.bag[p.i] ?? null;
 
-/** Échange deux positions (atelier du hacker). Poser sur la case vide de la réserve y range le fragment. */
+/** Échange deux positions (atelier du hacker). Poser sur la case vide de la réserve y range le fragment.
+ *  Catalogue (mode test) : il pose une copie là où on le dépose ; y déposer un fragment le jette. */
 export function swapFrag(a: FragPos, b: FragPos) {
   if ((a.z === 'slot' && a.i >= G.open) || (b.z === 'slot' && b.i >= G.open)) return;
+  if (a.z === 'cat' || b.z === 'cat') {
+    const [cat, to] = a.z === 'cat' ? [a, b] : [b, a];
+    if (to.z === 'cat') return;
+    const f = a.z === 'cat' ? fragAt(cat) : null;
+    if (to.z === 'slot') G.slots[to.i] = f;
+    else if (f) G.bag.splice(Math.min(to.i, G.bag.length), 1, f);
+    else G.bag.splice(to.i, 1);
+    G.dirty = 1;
+    return;
+  }
   const fa = fragAt(a), fb = fragAt(b), bag: (FragId | null)[] = [...G.bag];
   const put = (p: FragPos, f: FragId | null) => { if (p.z === 'slot') G.slots[p.i] = f; else bag[p.i] = f };
   put(a, fb); put(b, fa);
