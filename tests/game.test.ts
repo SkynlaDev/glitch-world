@@ -256,15 +256,18 @@ describe('fragments de code', () => {
     expect(G.kills).toBe(1);
     expect(G.later.length).toBe(1);
   });
-  it('Scission : 3 ondes de même taille en triangle autour du joueur, qui se recoupent', () => {
+  it('Scission : 3 ondes de demi-taille en triangle autour du joueur, sans dépasser la portée', () => {
     const ps = splitPulses(3, 4, 2.5, 1, 0);
     expect(ps.length).toBe(3);
     // La pointe devant (angle 0), les autres à ±120°, toutes à 0,5 × le rayon.
     expect(ps[0].x).toBeCloseTo(3 + 1.25); expect(ps[0].y).toBeCloseTo(4);
     const ang = ps.map((p) => Math.atan2(p.y - 4, p.x - 3));
     expect(ang[1]).toBeCloseTo((2 * Math.PI) / 3); expect(ang[2]).toBeCloseTo((-2 * Math.PI) / 3);
-    for (const p of ps) { expect(p.r).toBe(2.5); expect(Math.hypot(p.x - 3, p.y - 4)).toBeCloseTo(1.25) }
-    // Pas de malus : un zombie collé prend 3 coups pleins.
+    for (const p of ps) {
+      expect(p.r).toBe(1.25); expect(Math.hypot(p.x - 3, p.y - 4)).toBeCloseTo(1.25);
+      expect(Math.hypot(p.x - 3, p.y - 4) + p.r).toBeLessThanOrEqual(2.5 + 1e-9);
+    }
+    // Pas de malus de dégâts : un zombie collé prend 3 coups pleins.
     G.en.length = 0; G.later.length = 0; G.slots[0] = 'scission';
     spawn('zombie', false, 0.2, 0);
     const z = G.en[0]; z.hp = 1e6;
