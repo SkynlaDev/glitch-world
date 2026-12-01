@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOSSD, CHROMA, FLOUZ, HAMMER, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
+import { BOSSD, CHROMA, FLOUZ, HAMMER, VAULT, MODE, ZOMBIE_VARIANTS, need } from '../src/data/game-data';
 import { bCard, chestCards, makeCards, rollR, trigCards } from '../src/game/cards';
-import { G, hooks, newGame, pSpeed, trigOpen, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
+import { G, hooks, newGame, pSpeed, vaultPrice, trigOpen, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
 import { addXP, buildGrid, hit, hurt, rollFrag, spawn, spawnBoss, spawnChroma, takeFrag } from '../src/game/world';
 import { FIRE } from '../src/game/weapons';
@@ -598,6 +598,32 @@ describe('SkynFlouz', () => {
     hooks.end = () => {};
     spawnBoss();
     expect(k(G.boss!)).toBe(FLOUZ.boss);
+  });
+});
+
+describe('coffres à capturer', () => {
+  beforeEach(() => { newGame(); G.en.length = 0; G.nextChroma = G.nextHacker = 1e9 });
+  const stay = (s: number) => { for (let i = 0; i < s * 60 && G.state === 'play'; i++) update(1 / 60) };
+  it('un coffre apparaît à quelques pas, au plus VAULT.max à la fois', () => {
+    G.t = VAULT.first; update(1 / 60);
+    expect(G.vaults.length).toBe(1);
+    const d = Math.hypot(G.vaults[0].x - G.p.x, G.vaults[0].y - G.p.y);
+    expect(d).toBeGreaterThanOrEqual(VAULT.dist - 0.1); expect(d).toBeLessThanOrEqual(VAULT.dist + VAULT.spread + 0.1);
+  });
+  it('sans assez de SkynFlouz la jauge ne monte pas ; avec, on paie et le suivant coûte plus cher', () => {
+    let opened = 0;
+    hooks.cards = () => { opened++ };
+    G.nextVault = 1e9;
+    G.vaults = [{ x: G.p.x + 0.5, y: G.p.y, fill: 0 }];
+    G.flouz = VAULT.price - 1;
+    stay(VAULT.fill + 0.5);
+    expect(G.vaults[0].fill).toBe(0); expect(opened).toBe(0);
+    G.flouz = 100;
+    stay(VAULT.fill + 0.2);
+    expect(opened).toBe(1);
+    expect(G.vaults.length).toBe(0);
+    expect(G.flouz).toBe(100 - VAULT.price);
+    expect(vaultPrice()).toBe(Math.round(VAULT.price * VAULT.grow));
   });
 });
 

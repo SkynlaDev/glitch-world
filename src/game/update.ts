@@ -1,10 +1,10 @@
 import { R, TAU, hyp, pick } from '../core/util';
-import { BOSS_TIME, CHROMA, HAMMER, MODE, UNLOCK, type EnemyType } from '../data/game-data';
+import { BOSS_TIME, CHROMA, HAMMER, MODE, UNLOCK, VAULT, type EnemyType } from '../data/game-data';
 import { CARRIER, HACKER } from '../data/fragments';
 import { WAVE_LIFE } from '../data/wave-styles';
 import { chestCards, makeCards, trigCards } from './cards';
 import { moveVector } from './input';
-import { G, bv, hooks, pSpeed, pickR, wDelay, wDmg, type BossMove, type Enemy } from './state';
+import { G, bv, hooks, pSpeed, pickR, vaultPrice, wDelay, wDmg, type BossMove, type Enemy } from './state';
 import { FIRE } from './weapons';
 import { addXP, buildGrid, fxp, hurt, hit, near, spawn, spawnBoss, spawnChroma, takeFrag } from './world';
 import { BURN, CHILL } from './chain';
@@ -37,6 +37,16 @@ function director() {
   if (G.t >= G.nextChroma) {
     G.nextChroma = G.t + CHROMA.every + R() * CHROMA.jitter;
     if (!G.en.some((e) => e.chroma && !e.dead)) spawnChroma();
+  }
+  // Coffres à capturer : un nouveau toutes les VAULT.every s ; ceux laissés très loin disparaissent.
+  G.vaults = G.vaults.filter((v) => hyp(v.x - G.p.x, v.y - G.p.y) < VAULT.far);
+  if (G.t >= G.nextVault) {
+    G.nextVault = G.t + VAULT.every;
+    if (G.vaults.length < VAULT.max) {
+      const a = R() * TAU, d = VAULT.dist + R() * VAULT.spread;
+      G.vaults.push({ x: G.p.x + Math.cos(a) * d, y: G.p.y + Math.sin(a) * d, fill: 0 });
+      G.banner = { t: 2.5, txt: `Un coffre est apparu · ${vaultPrice()} SkynFlouz` };
+    }
   }
   // Le hacker s'installe à quelques pas, le temps de passer réarranger ses fragments.
   // En mode test il ne part jamais : s'il est trop loin, il revient à quelques pas.
@@ -267,6 +277,18 @@ export function update(dt: number) {
     }
     else if (hk.life <= 0) { G.hacker = null; G.banner = { t: 2, txt: 'Le hacker est parti' } }
   }
+
+  // Coffre à capturer : la jauge monte dans sa zone si on peut payer, retombe sinon ; pleine, on paie et il s'ouvre.
+  for (const v of G.vaults) {
+    const inside = hyp(v.x - p.x, v.y - p.y) < VAULT.radius, cost = vaultPrice();
+    v.fill = Math.max(0, v.fill + (inside && G.flouz >= cost ? dt / VAULT.fill : -dt / VAULT.fill));
+    if (v.fill >= 1 && G.state === 'play') {
+      G.flouz -= cost; G.vaultsOpened++; v.fill = -1;
+      hooks.sfx('chest');
+      hooks.cards(chestCards(), 'Coffre', `Payé ${cost} SkynFlouz · le prochain coûtera ${vaultPrice()}.`, false);
+    }
+  }
+  G.vaults = G.vaults.filter((v) => v.fill >= 0);
 
   for (const c of G.chests) if (G.state === 'play' && hyp(c.x - p.x, c.y - p.y) < 0.9) {
     c.got = true;

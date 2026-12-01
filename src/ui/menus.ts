@@ -162,6 +162,7 @@ export function howto() {
   tip(FICON.scission, 'Fragments de code', 'Les zombies au halo magenta lâchent des fragments. Ils vont en réserve : chaque fragment change ton onde (écho, scission, feu…).');
   tip(TICON.kill, 'Hackintosh', 'Le hacker passe de temps en temps. Reste 3 s dans sa zone pour ouvrir l’atelier et installer tes fragments. L’ordre compte.');
   tip(TICON.combo, 'Déclencheurs', 'Les élites après 3:00 et 6:00 lâchent une cartouche : choisis un déclencheur (sur kill, sur coup reçu…) avec sa propre chaîne.');
+  tip(ICON.flouz, 'SkynFlouz et coffres', 'Chaque kill rapporte des SkynFlouz, valables pour la partie en cours. Des coffres apparaissent : reste dans leur zone pour les payer et les ouvrir. Chacun coûte plus cher que le précédent.');
   tip(FICON.boucle, 'Zombie chromatique', 'Il brille en arc-en-ciel et fonce. Tue-le et ramasse son prisme : 6 s d’invincibilité, tu blesses tout ce que tu touches.');
   box.append(grid);
   overlay('', '', [['Retour', mainMenu, true]]);

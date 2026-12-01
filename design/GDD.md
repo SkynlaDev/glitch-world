@@ -136,5 +136,12 @@ Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). P
 L'argent de la partie. Chaque kill en rapporte : zombie 1, élite 10, zombie chromatique 25, boss 100 (`FLOUZ` dans `game-data.ts`).
 Il ne sert **que dans la partie en cours** : il repart à zéro à chaque partie, rien n'est gardé entre deux runs.
 Affiché dans le HUD sous le compteur de kills (la pièce sautille quand il monte), dans la pause et sur l'écran de fin.
-Pas encore de quoi le dépenser : c'est la monnaie d'un futur achat en partie.
+Il se dépense dans les coffres à capturer.
+
+### Coffres à capturer
+
+Un coffre apparaît toutes les 45 s (premier à 0:40) à 8-12 u de Steven, 2 au maximum sur la carte ; laissé à plus de 30 u, il disparaît.
+Rester 2 s dans sa zone (rayon 1,6 u) **avec assez de SkynFlouz** remplit la jauge ; on paie alors le prix et on choisit une babiole parmi trois, rare ou mieux.
+Sans assez d'argent, la zone et le prix passent en rouge (« il manque N ») et la jauge ne monte pas.
+Prix : 20, puis ×1,5 à chaque coffre ouvert (20 → 30 → 45 → 68 → 101…). Réglages dans `VAULT` (`game-data.ts`).
 

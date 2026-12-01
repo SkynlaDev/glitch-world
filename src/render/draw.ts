@@ -1,8 +1,8 @@
 import { R, TAU, hyp } from '../core/util';
 import { FRAG, HACKER } from '../data/fragments';
-import { RAR } from '../data/game-data';
+import { RAR, VAULT } from '../data/game-data';
 import { input } from '../game/input';
-import { G, settings, type Enemy } from '../game/state';
+import { G, settings, vaultPrice, type Enemy } from '../game/state';
 import { SPR, type Sprite } from './sprites';
 import { drawHackintosh, hackintoshReady } from './hackintosh';
 import { drawSteven, stevenReady } from './steven';
@@ -98,6 +98,21 @@ export function draw() {
     else if (c.prism) drawPrism(X(c.x), Y(c.y) - 0.6 * S + Math.sin(G.t * 4) * 3, S);
     else dS(SPR.chest, X(c.x), Y(c.y), (S / 16) * 1.4, false, false);
   }
+  // Coffres à capturer : zone dorée en pointillés, jauge, coffre et prix (rouge si on n'a pas de quoi payer).
+  const cost = vaultPrice(), rich = G.flouz >= cost;
+  for (const v of G.vaults) {
+    const vx = X(v.x), vy = Y(v.y), rr = VAULT.radius * S;
+    ctx.fillStyle = rich ? '#ffc83d18' : '#ff2e4410'; ctx.strokeStyle = rich ? '#ffc83d' : '#ff5a6a'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.ellipse(vx, vy, rr, rr * 0.6, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    if (v.fill > 0) {
+      ctx.strokeStyle = '#ffc83d'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(vx, vy, rr, rr * 0.6, 0, -Math.PI / 2, -Math.PI / 2 + TAU * v.fill); ctx.stroke();
+    }
+    shadow(vx, vy, 0.45 * S);
+    // Le coffre tremble pendant la capture.
+    const jit = v.fill > 0 ? Math.round(Math.sin(G.t * 40) * v.fill * 2) : 0;
+    dS(SPR.chest, vx + jit, vy, (S / 16) * 1.7, false, false);
+  }
   // Fragments de code au sol : puce « </> » qui flotte, à la couleur de sa rareté.
   for (const f of G.gfr) {
     if (!vis(f.x, f.y)) continue;
@@ -187,8 +202,25 @@ export function draw() {
     }
   }
 
+  // Prix des coffres à capturer, par-dessus les personnages pour rester lisible quand Steven est dans la zone.
+  for (const v of G.vaults) {
+    const vx = X(v.x), vy = Y(v.y), inside = hyp(p.x - v.x, p.y - v.y) < VAULT.radius;
+    // Prix : pièce + montant au-dessus du coffre ; « il manque N » quand on est dedans sans assez.
+    const fs = Math.max(12, Math.round(S * 0.34)), ty = vy - (inside ? 2.1 : 1.25) * S + Math.sin(G.t * 3) * 2;
+    ctx.save(); ctx.font = `700 ${fs}px ${FONT_T}`; ctx.textAlign = 'left';
+    const label = inside && !rich ? `il manque ${cost - G.flouz}` : String(cost), tw = ctx.measureText(label).width, c = fs * 0.8, gap = 4;
+    const lx = Math.round(vx - (c + gap + tw) / 2), cy = Math.round(ty - c * 0.8);
+    ctx.fillStyle = '#000'; ctx.fillRect(lx - 1, cy - 1, c + 2, c + 2);
+    ctx.fillStyle = '#ffc83d'; ctx.fillRect(lx, cy, c, c);
+    ctx.fillStyle = '#fff3a8'; ctx.fillRect(lx + c * 0.2, cy + c * 0.15, c * 0.6, c * 0.15);
+    ctx.fillStyle = '#8a5300'; ctx.fillRect(lx + c * 0.35, cy + c * 0.4, c * 0.3, c * 0.35);
+    ctx.fillStyle = '#000'; ctx.fillText(label, lx + c + gap + 2, ty + 2);
+    ctx.fillStyle = rich ? '#ffc83d' : '#ff5a6a'; ctx.fillText(label, lx + c + gap, ty);
+    ctx.restore();
+  }
+
   // Flèches en bord d'écran vers les coffres et le boss hors champ.
-  const marks: [{ x: number; y: number }, string][] = G.chests.map((c) => [c, '#ffb52e']);
+  const marks: [{ x: number; y: number }, string][] = [...G.chests, ...G.vaults].map((c) => [c, '#ffb52e']);
   if (G.boss) marks.push([G.boss, '#ff2e88']);
   for (const [c, col] of marks) {
     const dx = (c.x - p.x) * S, dy = (c.y - p.y) * S;

@@ -69,6 +69,12 @@ export const MODE = { specials: false, boss: false, secondary: false };
  */
 /** SkynFlouz (or) gagnés par kill, selon l'ennemi. Ils ne servent que dans la partie en cours. */
 export const FLOUZ = { name: 'SkynFlouz', kill: 1, elite: 10, chroma: 25, boss: 100 };
+/**
+ * Coffres à capturer : posés à dist u de Steven toutes les every s (max à la fois). Rester radius u autour pendant
+ * fill s, avec assez de SkynFlouz, l'ouvre : on paie le prix, et le suivant coûte grow × plus cher.
+ * Trop loin (far u), le coffre disparaît pour qu'un autre reparte près du joueur.
+ */
+export const VAULT = { first: 40, every: 45, max: 2, dist: 8, spread: 4, far: 30, radius: 1.6, fill: 2, price: 20, grow: 1.5 };
 export const CHROMA = { first: 150, every: 150, jitter: 30, hp: 6, speed: 1.6, dur: 6, pSpeed: 1.3, tick: 0.2, radius: 1.1, dmg: 0.6 };
 
 /** Variantes visuelles du zombie (même comportement) : poids de tirage. */
