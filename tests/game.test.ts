@@ -255,7 +255,7 @@ describe('fragments de code', () => {
     expect(G.kills).toBe(1);
     expect(G.later.length).toBe(1);
   });
-  it('Scission reste au corps à corps : 3 ondes à 120° autour du joueur, dans son rayon', () => {
+  it('Scission reste au corps à corps : 3 ronds en triangle autour du joueur, dans son rayon', () => {
     const ps = splitPulses(3, 4, 2.5, 1, 0);
     expect(ps.length).toBe(3);
     // La première devant (angle 0), les autres à 120° et 240°.
@@ -266,10 +266,14 @@ describe('fragments de code', () => {
       expect(Math.hypot(p.x - 3, p.y - 4) + p.r).toBeLessThanOrEqual(2.5 + 1e-9);
     }
     expect(splitPulses(0, 0, 2.5, 2, 0).length).toBe(9);
+    // Triangle : les 3 ronds se touchent sans se chevaucher, et le bord extérieur tombe sur le rayon.
+    const [a, b] = ps;
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeCloseTo(a.r + b.r);
+    expect(Math.hypot(a.x - 3, a.y - 4) + a.r).toBeCloseTo(2.5);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
-      'Onde : dégâts ×1,6.', 'Sur kill → petite onde : divisée en 3 autour de toi.',
+      'Onde : dégâts ×1,6.', 'Sur kill → petite onde : 3 ronds en triangle.',
     ]);
   });
   it("un porteur lâche un fragment ; il va en réserve, jamais directement dans l'arme", () => {

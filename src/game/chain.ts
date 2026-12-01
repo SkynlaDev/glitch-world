@@ -46,10 +46,12 @@ const ECHO_DT = 0.4;
 
 interface Pulse { x: number; y: number; r: number }
 
-/** Scission : chaque niveau remplace une onde par 3 plus petites réparties à 120° autour de son centre
- *  (la première devant le joueur). Elles restent dans le rayon d'origine : c'est toujours du corps à corps,
- *  et le centre, où les 3 se recouvrent, frappe le plus fort. */
-export const SPLIT = { dmg: 0.7, off: 0.45, r: 0.55 };
+/** Scission : chaque niveau remplace une onde par 3 ronds disposés en triangle autour de son centre
+ *  (la pointe devant le joueur). Les ronds se touchent sans se chevaucher et leur bord extérieur tombe
+ *  pile sur le rayon d'origine : c'est toujours du corps à corps, et chaque zombie ne prend qu'un coup.
+ *  Centre à d = 1 / (1 + sin 60°) du rayon, rayon d·sin 60°. */
+const SIN60 = Math.sqrt(3) / 2;
+export const SPLIT = { dmg: 1, off: 1 / (1 + SIN60), r: SIN60 / (1 + SIN60) };
 export function splitPulses(x: number, y: number, r: number, levels: number, a0: number): Pulse[] {
   let ps: Pulse[] = [{ x, y, r }];
   for (let l = 0; l < levels; l++)
@@ -124,7 +126,7 @@ export function describeChain(slots: readonly (FragId | null)[]): string[] {
   for (let depth = 0; depth <= MAX_DEPTH; depth++) {
     const s = compile(slots, from), bits: string[] = [];
     if (s.mult !== 1) bits.push(`dégâts ×${String(Math.round(s.mult * 100) / 100).replace('.', ',')}`);
-    if (s.split) bits.push(s.split === 1 ? 'divisée en 3 autour de toi' : 'divisée en 9 autour de toi');
+    if (s.split) bits.push(s.split === 1 ? '3 ronds en triangle' : '9 ronds en triangle');
     if (s.pull) bits.push('aspire les zombies');
     if (s.echo) bits.push(`répétée ${s.echo} fois`);
     out.push(`${label} : ${bits.length ? bits.join(', ') : 'normale'}.`);
