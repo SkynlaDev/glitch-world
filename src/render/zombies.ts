@@ -24,6 +24,8 @@ for (const [id, m] of Object.entries(META)) {
   loaded[id] = l;
 }
 const WALK_FPS = 8;
+/** Pose figée (ligne, image) des zombies gelés : état purement visuel, gardé hors de la logique. */
+const ice = new WeakMap<Enemy, [number, number]>();
 /** Les zombies sont dessinés à 80 % de l'échelle de Steven : le héros doit ressortir de la horde. */
 export const ZOMBIE_SCALE = 0.8;
 
@@ -41,8 +43,11 @@ export function drawZombie(e: Enemy, x: number, y: number, scale: number, white:
   const l = sheetFor(e);
   if (!l) return 0;
   const { m } = l, px = STEVEN_PX_U * ZOMBIE_SCALE * view.S * scale, w = m.cell * px;
-  const row = m.rows === 8 ? dirIndex(G.p.x - e.x, G.p.y - e.y) : 0;
-  const frame = m.frames > 1 ? Math.floor(G.t * WALK_FPS + e.id * 0.37) % m.frames : 0;
+  let row = m.rows === 8 ? dirIndex(G.p.x - e.x, G.p.y - e.y) : 0;
+  let frame = m.frames > 1 ? Math.floor(G.t * WALK_FPS + e.id * 0.37) % m.frames : 0;
+  // Dans un glaçon (fragment Glace) : la pose et l'orientation se figent au moment du gel.
+  if (e.chillT && e.chillT > 0) { ice.set(e, ice.get(e) ?? [row, frame]); [row, frame] = ice.get(e)! }
+  else ice.delete(e);
   const src = white ? l.white! : l.img;
   const draw = (dx: number) =>
     ctx.drawImage(src, frame * m.cell, row * m.cell, m.cell, m.cell, Math.round(x - w / 2 + dx), Math.round(y - m.base * px), Math.round(w), Math.round(w));

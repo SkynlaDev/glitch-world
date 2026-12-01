@@ -26,8 +26,9 @@ export interface WaveSpec {
 export const BURN = { part: 0.5, dur: 2, tick: 0.5 };
 /** Foudre : chaque zombie touché lance un arc vers le plus proche (portée en u), qui prend part × les dégâts. */
 export const SHOCK = { part: 0.4, range: 2 };
-/** Glace : gel de dur s ; vitesse × slow par Glace (0,5 puis 0,25…) ; dégâts subis × vuln tant que gelé. */
-export const CHILL = { dur: 2, slow: 0.5, vuln: 1.25 };
+/** Glace : enferme dans un glaçon pendant dur s (+1 s par Glace en plus) : immobile, ni recul ni attaque,
+ *  dégâts subis × vuln. Après le dégel, immunisé pendant immune s (sinon une onde toutes les 1,6 s bloquerait tout). */
+export const CHILL = { dur: 2, vuln: 1.25, immune: 1.5 };
 
 export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
   const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1, burn: 0, shock: 0, chill: 0, style: null };
@@ -93,7 +94,7 @@ export function castChain(w: Weapon, x: number, y: number, from: number, depth: 
   };
   const fire = (echo: number) => {
     let n = 0;
-    for (const p of pulses) n += pulse(w, p, dm, s, onKill, depth > 0 ? '#ff2e88' : echo ? '#9ff8ff' : '#29f0ff');
+    for (const p of pulses) n += pulse(w, p, dm, s, onKill, depth > 0 ? '#ff2e88' : echo ? '#a9a4bc' : '#d6d2e2');
     if (main && echo === 0) slamFeel(x, y, R0, n, s.style ?? G.wstyle);
     else hooks.sfx('glitch', n);
   };
@@ -110,7 +111,9 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number,
     if (d >= p.r + e.r) return;
     const c = R() < wCrit(w), dd = c ? dm * wCritD(w) : dm;
     // Glace : on gèle avant le coup, pour que ce coup profite déjà de la fragilité.
-    if (s.chill) { e.chillT = CHILL.dur; e.chillS = Math.min(e.chillS && e.chillT ? e.chillS : 1, CHILL.slow ** s.chill) }
+    if (s.chill && !e.boss && !(e.chillT && e.chillT > 0) && !(e.chillCd && e.chillCd > 0)) {
+      e.chillT = CHILL.dur + (s.chill - 1); e.kx = e.ky = 0;
+    }
     hit(e, dd, c); n++;
     touched.push(e);
     // Feu : la brûlure se rallume (la plus forte l'emporte), elle ne se cumule pas.

@@ -331,27 +331,30 @@ describe('fragments de code', () => {
     expect(G.fx.some((f) => f.k === 'bolt')).toBe(true);
     expect(describeChain(G.slots)).toEqual(['Onde : électrifiée.']);
   });
-  it('Glace : gèle 2 s, ralentit de moitié, et le zombie prend +25 % de dégâts (dès ce coup)', () => {
+  it('Glace : glaçon de 2 s (immobile, sans recul, ne mord pas), +25 % de dégâts, puis immunité au gel', () => {
     G.en.length = 0; G.fx.length = 0;
     G.slots = ['glace', null, null, null, null];
     expect(compile(G.slots)).toMatchObject({ chill: 1, style: 'glace' });
-    spawn('zombie', false, 2, 0);
+    spawn('zombie', false, 0.3, 0);
     const z = G.en[0]; z.hp = z.max = 1e6;
     G.main.crit = -1;
     buildGrid();
     castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
     expect(1e6 - z.hp).toBeCloseTo(10 * CHILL.vuln);
-    expect(z.chillS).toBe(0.5);
-    // Il avance deux fois moins vite qu'un zombie normal placé de l'autre côté.
-    spawn('zombie', false, -6, 0);
-    const n = G.en[1]; n.hp = 1e6;
-    z.x = 6; z.kx = z.ky = 0;
-    G.state = 'play'; G.nextCarrier = G.nextHacker = 1e9; G.p.hp = G.p.maxhp = 1e9; G.main.t = 99;
-    for (let i = 0; i < 30; i++) update(1 / 60);
-    expect((6 - z.x) / (n.x + 6)).toBeCloseTo(0.5, 1);
-    for (let i = 0; i < 60 * 2; i++) update(1 / 60);
+    expect(z.chillT).toBe(CHILL.dur);
+    // Collé à Steven pendant 2 s : il ne bouge pas et ne fait aucun dégât.
+    G.state = 'play'; G.nextCarrier = G.nextHacker = 1e9; G.main.t = 99; G.p.hp = G.p.maxhp = 100;
+    const x0 = z.x;
+    for (let i = 0; i < 60 * 1.9; i++) { G.p.x = G.p.y = 0; update(1 / 60) }
+    expect(z.x).toBe(x0);
+    expect(G.p.hp).toBe(100);
+    // Dégel : il repart, et une nouvelle onde glacée ne le regèle pas tout de suite.
+    for (let i = 0; i < 12; i++) update(1 / 60);
     expect(z.chillT).toBeLessThanOrEqual(0);
-    expect(z.chillS).toBe(1);
+    expect(z.chillCd).toBeGreaterThan(0);
+    buildGrid();
+    castChain(G.main, z.x, z.y, 0, 0, 2.5, 10, true);
+    expect(z.chillT).toBeLessThanOrEqual(0);
   });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([

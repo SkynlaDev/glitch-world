@@ -27,7 +27,7 @@ export const FRAG: Record<FragId, FragDef> = {
   foudre: { id: 'foudre', n: 'Foudre', code: 'shock()', fam: 'elem', col: '#fff35c', r: 1,
     d: "Élément : chaque zombie touché lance un arc sur le zombie le plus proche (2 u max), qui prend 40 % des dégâts." },
   glace: { id: 'glace', n: 'Glace', code: 'freeze()', fam: 'elem', col: '#9fe8ff', r: 1,
-    d: "Élément : les zombies touchés sont gelés 2 s : ralentis de 50 % et ils prennent +25 % de dégâts de toutes les sources." },
+    d: "Élément : les zombies touchés sont enfermés 2 s dans un glaçon : paralysés, inoffensifs, et ils prennent +25 % de dégâts." },
   boucle: { id: 'boucle', n: 'Boucle', code: 'loop(2)', fam: 'mult', col: '#a23cf0', r: 4,
     d: 'Le fragment suivant agit deux fois.' },
 };

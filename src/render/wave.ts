@@ -150,22 +150,35 @@ export function drawBurn(x: number, top: number, S: number, t: number, id: numbe
   }
 }
 
-/** Zombie gelé (fragment Glace) : bloc de pics de glace aux pieds et éclats qui scintillent sur le corps. top = haut du sprite. */
-export function drawFrost(x: number, y: number, top: number, S: number, id: number, t: number) {
+/**
+ * Zombie dans un glaçon (fragment Glace) : bloc de glace translucide qui l'enferme, bords en pixels,
+ * reflets blancs, base plus épaisse. left = la dernière demi-seconde, le bloc se fissure et clignote.
+ * top = haut du sprite ; (x, y) = pieds.
+ */
+export function drawIceBlock(x: number, y: number, top: number, S: number, id: number, t: number, left: number) {
   const P = waveP(S), [white, pale, blue] = WAVE_STYLES.glace.bits, sn = (v: number) => Math.round(v / P) * P;
-  // Pics aux pieds : hauteurs fixes par zombie (1 à 4 pixels), bleu foncé à la base, pâle au sommet.
-  for (let i = -3; i <= 3; i++) {
-    const hgt = 1 + Math.floor(hash(id, i, 7) * (4 - Math.abs(i) * 0.7));
-    for (let k = 0; k < hgt; k++) {
-      ctx.fillStyle = k === hgt - 1 ? white : k === 0 ? blue : pale;
-      ctx.fillRect(sn(x + i * P), sn(y - k * P), P, P);
-    }
+  const h = y - top, w = h * 0.78;
+  const x0 = sn(x - w / 2), x1 = sn(x + w / 2), y0 = sn(top - P), y1 = sn(y + P);
+  if (left < 0.5 && Math.floor(t * 16) % 2) return; // dégel imminent : le bloc clignote
+  // Corps du bloc : bleu translucide, plus dense en bas.
+  ctx.globalAlpha = 0.38; ctx.fillStyle = pale;
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.globalAlpha = 0.3; ctx.fillStyle = blue;
+  ctx.fillRect(x0, sn(y - h * 0.3), x1 - x0, y1 - sn(y - h * 0.3));
+  // Arêtes : contour clair, côté droit et bas plus sombres (volume).
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = pale; ctx.fillRect(x0, y0, x1 - x0, P); ctx.fillRect(x0, y0, P, y1 - y0);
+  ctx.fillStyle = blue; ctx.fillRect(x1 - P, y0, P, y1 - y0); ctx.fillRect(x0, y1 - P, x1 - x0, P);
+  // Reflets : diagonale blanche en haut à gauche, éclat qui glisse.
+  ctx.fillStyle = white;
+  for (let k = 0; k < 3; k++) ctx.fillRect(x0 + (2 + k) * P, y0 + (4 - k) * P, P, P);
+  const g = ((t * 0.8 + hash(id, 9)) % 1) * (y1 - y0 - 4 * P);
+  ctx.fillRect(x1 - 3 * P, sn(y0 + 2 * P + g), P, 2 * P);
+  // Fissures quand le glaçon va céder.
+  if (left < 0.8) {
+    ctx.fillStyle = white;
+    let cx = sn(x + (hash(id, 4) - 0.5) * w * 0.4), cy = y0 + P;
+    while (cy < y1 - P) { ctx.fillRect(cx, cy, P, P); cy += P; cx += (hash(id, cy, 5) < 0.5 ? -P : P) * (hash(id, cy, 6) < 0.5 ? 1 : 0) }
   }
-  // Éclats sur le corps : chacun s'allume à son tour.
-  for (let i = 0; i < 5; i++) {
-    if ((t * 4 + hash(id, i, 3)) % 1 > 0.6) continue;
-    const fx = x + (hash(id, i, 1) - 0.5) * (y - top) * 0.6, fy = top + (y - top) * (0.2 + 0.7 * hash(id, i, 2));
-    ctx.fillStyle = i % 2 ? white : pale;
-    ctx.fillRect(sn(fx), sn(fy), P, P);
-  }
+  ctx.globalAlpha = 1;
 }

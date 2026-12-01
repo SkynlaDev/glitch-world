@@ -16,10 +16,10 @@ export interface WaveStyle {
 }
 
 export const WAVE_STYLES: Record<WaveStyleId, WaveStyle> = {
-  // Onde de base : choc cyan « glitch », éclats de bitume qui volent.
+  // Onde de base : choc neutre (blanc et gris), pour que chaque élément se reconnaisse d'un coup d'œil.
   base: {
-    id: 'base', n: 'Base', edge: '#e8fdff', core: '#29f0ff', trail: '#1b7f9e', shape: 'smooth',
-    bit: 'debris', bits: ['#8a83a8', '#5b5478', '#3a3550'], flash: '#ffffff', crack: '#29f0ff',
+    id: 'base', n: 'Base', edge: '#ffffff', core: '#d6d2e2', trail: '#6f6a85', shape: 'smooth',
+    bit: 'debris', bits: ['#8a83a8', '#5b5478', '#3a3550'], flash: '#ffffff', crack: '#b9b4cc',
   },
   // Brouillon feu : bord orange qui ondule, flammèches qui montent et s'éteignent.
   feu: {
