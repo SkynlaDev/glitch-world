@@ -26,9 +26,15 @@ export interface WaveSpec {
 export const BURN = { part: 0.5, dur: 2, tick: 0.5 };
 /** Foudre : chaque zombie touché lance un arc vers le plus proche (portée en u), qui prend part × les dégâts. */
 export const SHOCK = { part: 0.4, range: 2 };
-/** Glace : enferme dans un glaçon pendant dur s (+1 s par Glace en plus) : immobile, ni recul ni attaque,
- *  dégâts subis × vuln. Après le dégel, immunisé pendant immune s (sinon une onde toutes les 1,6 s bloquerait tout). */
-export const CHILL = { dur: 2, vuln: 1.25, immune: 1.5 };
+/**
+ * Glace : chaque coup ralentit (vitesse × slow pendant slowDur s) et a `chance` de geler.
+ * Gel = glaçon de dur s : immobile, ni recul ni attaque, dégâts subis × vuln. Chance cumulée avec plusieurs Glace :
+ * 1 − (1 − chance)^n. Après le dégel, immunisé immune s. boss = le boss peut-il être gelé (sinon seulement ralenti).
+ * Valeurs modifiables : les futures bénédictions (chance, durée, boss) les augmenteront ici.
+ */
+export const CHILL = { slow: 0.5, slowDur: 2, chance: 0.2, dur: 2, vuln: 1.25, immune: 1.5, boss: false };
+/** Chance de geler pour n fragments Glace. */
+export const freezeChance = (n: number) => 1 - (1 - CHILL.chance) ** n;
 
 export function compile(slots: readonly (FragId | null)[], from = 0): WaveSpec {
   const s: WaveSpec = { mult: 1, echo: 0, split: 0, pull: false, payload: -1, trig: 1, burn: 0, shock: 0, chill: 0, style: null };
@@ -110,10 +116,11 @@ function pulse(w: Weapon, p: Pulse, dm: number, s: WaveSpec, onKill: (x: number,
     const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy) || 1;
     if (d >= p.r + e.r) return;
     const c = R() < wCrit(w), dd = c ? dm * wCritD(w) : dm;
-    // Glace : on gèle avant le coup, pour que ce coup profite déjà de la fragilité.
-    // Le boss aussi : c'est tout l'intérêt d'un build Glace.
-    if (s.chill && !(e.chillT && e.chillT > 0) && !(e.chillCd && e.chillCd > 0)) {
-      e.chillT = CHILL.dur + (s.chill - 1); e.kx = e.ky = 0;
+    // Glace : ralentit toujours ; parfois gèle (avant le coup, pour que ce coup profite déjà de la fragilité).
+    if (s.chill) {
+      e.slowT = CHILL.slowDur;
+      const can = !(e.chillT && e.chillT > 0) && !(e.chillCd && e.chillCd > 0) && (!e.boss || CHILL.boss);
+      if (can && R() < freezeChance(s.chill)) { e.chillT = CHILL.dur; e.kx = e.ky = 0 }
     }
     hit(e, dd, c); n++;
     touched.push(e);

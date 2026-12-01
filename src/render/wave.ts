@@ -182,3 +182,20 @@ export function drawIceBlock(x: number, y: number, top: number, S: number, id: n
   }
   ctx.globalAlpha = 1;
 }
+
+/** Zombie ralenti par la Glace (sans être gelé) : givre en pixels à ses pieds et quelques cristaux qui tombent. */
+export function drawChill(x: number, y: number, top: number, S: number, id: number, t: number) {
+  const P = waveP(S), [white, pale, blue] = WAVE_STYLES.glace.bits, sn = (v: number) => Math.round(v / P) * P;
+  ctx.globalAlpha = 0.9;
+  for (let i = -3; i <= 3; i++) {
+    ctx.fillStyle = Math.abs(i) === 3 ? blue : (i + id) % 3 ? pale : white;
+    ctx.fillRect(sn(x + i * P), sn(y), P, P);
+    if (Math.abs(i) < 2 && hash(id, i, 8) < 0.6) { ctx.fillStyle = pale; ctx.fillRect(sn(x + i * P), sn(y - P), P, P) }
+  }
+  for (let i = 0; i < 2; i++) {
+    const q = (t * 1.5 + i * 0.5 + hash(id, i)) % 1;
+    ctx.fillStyle = white;
+    ctx.fillRect(sn(x + (hash(id, i, 4) - 0.5) * (y - top) * 0.6), sn(top + (y - top) * q), P, P);
+  }
+  ctx.globalAlpha = 1;
+}

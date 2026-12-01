@@ -4,7 +4,7 @@ import { bCard, chestCards, makeCards, rollR } from '../src/game/cards';
 import { G, hooks, newGame, wCrit, wCritD, wDelay, wDmg, wZone } from '../src/game/state';
 import { dirIndex, update } from '../src/game/update';
 import { addXP, buildGrid, hit, rollFrag, spawn, spawnBoss, takeFrag } from '../src/game/world';
-import { BURN, CHILL, castChain, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
+import { BURN, CHILL, castChain, freezeChance, compile, describeChain, splitPulses, swapFrag } from '../src/game/chain';
 import { FRAG_IDS } from '../src/data/fragments';
 import { FRAG, SLOTS } from '../src/data/fragments';
 
@@ -331,10 +331,36 @@ describe('fragments de code', () => {
     expect(G.fx.some((f) => f.k === 'bolt')).toBe(true);
     expect(describeChain(G.slots)).toEqual(['Onde : électrifiée.']);
   });
-  it('Glace : glaçon de 2 s (immobile, sans recul, ne mord pas), +25 % de dégâts, puis immunité au gel', () => {
+  it('Glace : ralentit toujours de 50 % pendant 2 s ; sans gel, pas de bonus de dégâts', () => {
+    const c0 = CHILL.chance; CHILL.chance = 0;
     G.en.length = 0; G.fx.length = 0;
     G.slots = ['glace', null, null, null, null];
     expect(compile(G.slots)).toMatchObject({ chill: 1, style: 'glace' });
+    spawn('zombie', false, 2, 0);
+    const z = G.en[0]; z.hp = z.max = 1e6;
+    G.main.crit = -1;
+    buildGrid();
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    CHILL.chance = c0;
+    expect(1e6 - z.hp).toBeCloseTo(10);
+    expect(z.slowT).toBe(CHILL.slowDur);
+    expect(z.chillT ?? 0).toBe(0);
+    // Il avance deux fois moins vite qu'un zombie normal placé de l'autre côté.
+    spawn('zombie', false, -6, 0);
+    const n = G.en[1]; n.hp = 1e6;
+    z.x = 6; z.kx = z.ky = 0;
+    G.state = 'play'; G.nextCarrier = G.nextHacker = 1e9; G.p.hp = G.p.maxhp = 1e9; G.main.t = 99;
+    for (let i = 0; i < 30; i++) update(1 / 60);
+    expect((6 - z.x) / (n.x + 6)).toBeCloseTo(0.5, 1);
+  });
+  it('Glace : chance de gel (20 %, cumulée avec plusieurs Glace)', () => {
+    expect(freezeChance(1)).toBeCloseTo(0.2);
+    expect(freezeChance(2)).toBeCloseTo(0.36);
+  });
+  it('Glace : glaçon de 2 s (immobile, sans recul, ne mord pas), +25 % de dégâts, puis immunité au gel', () => {
+    const c0 = CHILL.chance; CHILL.chance = 1;
+    G.en.length = 0; G.fx.length = 0;
+    G.slots = ['glace', null, null, null, null];
     spawn('zombie', false, 0.3, 0);
     const z = G.en[0]; z.hp = z.max = 1e6;
     G.main.crit = -1;
@@ -348,21 +374,29 @@ describe('fragments de code', () => {
     for (let i = 0; i < 60 * 1.9; i++) { G.p.x = G.p.y = 0; update(1 / 60) }
     expect(z.x).toBe(x0);
     expect(G.p.hp).toBe(100);
-    // Dégel : il repart, et une nouvelle onde glacée ne le regèle pas tout de suite.
+    // Dégel : une nouvelle onde glacée ne le regèle pas tout de suite (mais le ralentit).
     for (let i = 0; i < 12; i++) update(1 / 60);
     expect(z.chillT).toBeLessThanOrEqual(0);
     expect(z.chillCd).toBeGreaterThan(0);
     buildGrid();
     castChain(G.main, z.x, z.y, 0, 0, 2.5, 10, true);
+    CHILL.chance = c0;
     expect(z.chillT).toBeLessThanOrEqual(0);
+    expect(z.slowT).toBe(CHILL.slowDur);
   });
-  it('Glace : le boss aussi se retrouve dans un glaçon', () => {
+  it('Glace : le boss est ralenti mais pas gelé, sauf si CHILL.boss (future bénédiction)', () => {
+    const c0 = CHILL.chance; CHILL.chance = 1;
     G.en.length = 0;
     G.slots = ['glace', null, null, null, null];
     spawnBoss();
     const b = G.boss!; b.x = 1; b.y = 0;
     buildGrid();
     castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    expect(b.slowT).toBe(CHILL.slowDur);
+    expect(b.chillT ?? 0).toBe(0);
+    CHILL.boss = true;
+    castChain(G.main, 0, 0, 0, 0, 2.5, 10, true);
+    CHILL.boss = false; CHILL.chance = c0;
     expect(b.chillT).toBe(CHILL.dur);
   });
   it('résumé lisible de la chaîne', () => {

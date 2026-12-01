@@ -7,7 +7,7 @@ import { SPR, type Sprite } from './sprites';
 import { drawHackintosh, hackintoshReady } from './hackintosh';
 import { drawSteven, stevenReady } from './steven';
 import { drawZombie } from './zombies';
-import { drawBolt, drawBurn, drawIceBlock, drawWave } from './wave';
+import { drawBolt, drawBurn, drawChill, drawIceBlock, drawWave } from './wave';
 import { WAVE_STYLES } from '../data/wave-styles';
 import { ctx, pat, view } from './view';
 
@@ -287,6 +287,7 @@ function drawEnemy(e: Enemy, x: number, y: number) {
     if (h && e.carry) drawChip(x, y - h - 0.45 * S + Math.sin(G.t * 5) * 2, 0.36 * S, '#ff2e88');
     if (h && e.burnT && e.burnT > 0) drawBurn(x, y - h, S, G.t, e.id);
     if (h && e.chillT && e.chillT > 0) drawIceBlock(x, y, y - h, S, e.id, G.t, e.chillT);
+    else if (h && e.slowT && e.slowT > 0) drawChill(x, y, y - h, S, e.id, G.t);
     if (h) {
       if (e.hitT < 2) {
         const w = e.r * 2 * S, top = y - h - 4;
@@ -306,6 +307,7 @@ function drawEnemy(e: Enemy, x: number, y: number) {
   dS(sp, x, y - bob, px, fl, white);
   // Glaçon (fragment Glace) : aussi sur le boss et les ennemis spéciaux.
   if (e.chillT && e.chillT > 0) drawIceBlock(x, y, y - bob - sp.h * px * 1.25, S, e.id, G.t, e.chillT);
+  else if (e.slowT && e.slowT > 0) drawChill(x, y, y - bob - sp.h * px * 1.25, S, e.id, G.t);
   if (e.hitT < 2 && !e.boss) {
     const w = e.r * 2 * S, top = y - sp.h * px * 1.25 - 4;
     ctx.fillStyle = '#000'; ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, 6);
