@@ -88,15 +88,27 @@ const faceAngle = () => ((2 - G.p.dir) * Math.PI) / 4;
  * Lance l'attaque de l'arme à partir du fragment `from`.
  * main = onde d'origine de l'haltère (gonflette, fissure, gros son) ; sinon onde secondaire (écho, scission, déclenchée).
  */
-export function castChain(w: Weapon, x: number, y: number, from: number, depth: number, R0: number, dmg: number, main: boolean) {
-  const s = compile(G.slots, from);
+/** Éléments d'une onde (Feu, Foudre, Glace et le style qui va avec). */
+type Elem = Pick<WaveSpec, 'burn' | 'shock' | 'chill' | 'style'>;
+/**
+ * Lit la chaîne à partir de `from`. Une onde déclenchée (Sur kill →) sans élément à elle hérite
+ * de l'élément de l'onde qui l'a lancée ; si un élément est placé après le déclencheur, c'est lui qui compte.
+ */
+export function specAt(slots: readonly (FragId | null)[], from: number, parent?: Elem): WaveSpec {
+  const s = compile(slots, from);
+  if (parent && !s.burn && !s.shock && !s.chill) Object.assign(s, { burn: parent.burn, shock: parent.shock, chill: parent.chill, style: parent.style });
+  return s;
+}
+
+export function castChain(w: Weapon, x: number, y: number, from: number, depth: number, R0: number, dmg: number, main: boolean, parent?: Elem) {
+  const s = specAt(G.slots, from, parent);
   const pulses = splitPulses(x, y, R0, s.split, depth === 0 ? faceAngle() : G.t * 2.3);
   const dm = dmg * s.mult * SPLIT.dmg ** s.split;
   const onKill = (kx: number, ky: number) => {
     if (s.payload < 0 || depth >= MAX_DEPTH || G.chainBudget < 1) return;
     G.chainBudget--;
     for (let k = 0; k < s.trig; k++)
-      G.later.push({ t: 0.08 + 0.12 * k, fn: () => castChain(w, kx, ky, s.payload, depth + 1, Math.max(1.1, R0 * 0.5), dmg * 0.6, false) });
+      G.later.push({ t: 0.08 + 0.12 * k, fn: () => castChain(w, kx, ky, s.payload, depth + 1, Math.max(1.1, R0 * 0.5), dmg * 0.6, false, s) });
   };
   const fire = (echo: number) => {
     let n = 0;
@@ -168,9 +180,10 @@ function slamFeel(x: number, y: number, r: number, n: number, st: WaveStyleId) {
 /** Résumé en français de ce que fait la chaîne (atelier du hacker, pause). */
 export function describeChain(slots: readonly (FragId | null)[]): string[] {
   const out: string[] = [];
-  let from = 0, label = 'Onde';
+  let from = 0, label = 'Onde', parent: Elem | undefined;
   for (let depth = 0; depth <= MAX_DEPTH; depth++) {
-    const s = compile(slots, from), bits: string[] = [];
+    const s = specAt(slots, from, parent), bits: string[] = [];
+    parent = s;
     if (s.mult !== 1) bits.push(`dégâts ×${String(Math.round(s.mult * 100) / 100).replace('.', ',')}`);
     if (s.split) bits.push(s.split === 1 ? '3 ronds en triangle' : '9 ronds en triangle');
     if (s.pull) bits.push('aspire les zombies');

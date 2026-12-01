@@ -399,6 +399,24 @@ describe('fragments de code', () => {
     CHILL.boss = false; CHILL.chance = c0;
     expect(b.chillT).toBe(CHILL.dur);
   });
+  it('Sur kill → : les petites ondes prennent l’élément de l’onde principale, sauf élément placé après', () => {
+    expect(describeChain(['feu', 'surkill', null, null, null])).toEqual(['Onde : enflammée.', 'Sur kill → petite onde : enflammée.']);
+    expect(describeChain(['feu', 'surkill', 'glace', null, null])).toEqual(['Onde : enflammée.', 'Sur kill → petite onde : glacée.']);
+    // En jeu : l'onde déclenchée par le kill est de feu et enflamme.
+    G.en.length = 0; G.fx.length = 0; G.later.length = 0;
+    G.slots = ['feu', 'surkill', null, null, null];
+    spawn('zombie', false, 1, 0); spawn('zombie', false, 2.3, 0); // b : hors de l'onde principale, dans la petite
+    const [a, b] = G.en; a.hp = 1; b.hp = b.max = 1e6;
+    buildGrid();
+    castChain(G.main, 0, 0, 0, 0, 1.5, 10, true);
+    expect(a.dead).toBe(true);
+    expect(b.burnT ?? 0).toBe(0);
+    G.fx.length = 0;
+    for (const lt of G.later) lt.fn();
+    const w = G.fx.find((f) => f.k === 'wave')!;
+    expect(w.st).toBe('feu');
+    expect(b.burnT).toBeGreaterThan(0);
+  });
   it('résumé lisible de la chaîne', () => {
     expect(describeChain(['surcharge', 'surkill', 'scission', null, null])).toEqual([
       'Onde : dégâts ×1,6.', 'Sur kill → petite onde : 3 ronds en triangle.',

@@ -88,7 +88,7 @@ La chaîne se lit de gauche à droite ; chaque fragment agit sur ce qui sort du 
 ## Rendu de l'onde (v0.3)
 L'onde est dessinée en vrai pixel art par le code (`src/render/wave.ts`) : carrés de taille fixe (environ 1/13 d'unité) quel que soit le rayon, donc cohérente sur les ondes de Scission, de Sur kill → et sous Gonflette. Expansion en 0,22 s, flash tramé au centre, anneau de 6 couches (bord avant, bande, traînée tramée), puis dissolution pixel par pixel ; durée 0,55 s. Particules le long de l'anneau.
 
-Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : palette, forme du bord, particules, lueur des fissures. Les fragments d'élément (Feu, Foudre, Glace) choisissent le style : le dernier élément lu dans la partie de la chaîne l'emporte (un élément après `onKill:` ne colore que les ondes déclenchées). Sans élément, c'est Base (ou le style choisi en mode test).
+Le **style d'onde** (`src/data/wave-styles.ts`) est une fiche de données : palette, forme du bord, particules, lueur des fissures. Les fragments d'élément (Feu, Foudre, Glace) choisissent le style : le dernier élément lu dans la partie de la chaîne l'emporte (les ondes de Sur kill → **héritent de l'élément de l'onde qui les lance** (effet et style) ; un élément placé après `onKill:` remplace cet héritage pour elles seulement). Sans élément, c'est Base (ou le style choisi en mode test).
 | Style | Bord | Particules |
 |---|---|---|
 | Base | lisse, neutre (blanc et gris) | éclats de bitume qui volent en cloche |
