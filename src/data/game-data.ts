@@ -76,17 +76,34 @@ export const ZOMBIE_VARIANTS = [
   { id: 'casquette', w: 20 },
 ] as const;
 
+/** Une stat de fiche : niveau de 1 à 5 pour la barre, et la valeur réelle affichée à côté. */
+export interface HeroStat { n: string; lv: number; v: string }
 export interface Hero {
-  id: string; n: string; r: number; sprite: string; portrait?: string; on?: 1;
-  hp?: number; spd?: string; arme?: string; pas?: string; lock?: string;
+  id: string; n: string; r: number; sprite: string; on?: 1;
+  /** Surnom, phrase d'accroche, style de jeu. */
+  nick?: string; pitch?: string; style?: string;
+  portrait?: string; hp?: number;
+  stats?: HeroStat[];
+  weapon?: { n: string; d: string }; passive?: { n: string; d: string };
+  /** Condition de déblocage d'un héros verrouillé. */
+  lock?: string;
 }
 export const HEROES: Hero[] = [
-  { id: 'steven', n: 'Steven « Go Muscu »', r: 0, on: 1, sprite: 'steven', portrait: 'art/steven/portrait.png', hp: 120, spd: '0,9',
-    arme: 'Haltère Ego : onde de choc autour de lui. 10 dégâts, toutes les 1,6 s, rayon 2,5 u.',
-    pas: "Gonflette : chaque ennemi touché donne +2 % de rayon et +1 % de dégâts, jusqu'à 25 cumuls. Ils retombent après 3 s sans toucher." },
-  { id: 'maya', n: 'Maya', r: 3, sprite: 'fetard', lock: 'Survivre 5 min' },
-  { id: 'bounce', n: 'Mister Bounce', r: 2, sprite: 'livreur', lock: 'Tuer 300 ennemis' },
-  { id: 'markico', n: 'Markico', r: 4, sprite: 'videur', lock: 'Toucher 15 ennemis avec une seule attaque' },
+  { id: 'steven', n: 'Steven', nick: 'Go Muscu', r: 0, on: 1, sprite: 'steven', portrait: 'art/steven/portrait.png', hp: 120,
+    pitch: "Coach de salle, il règle tout à coups d'haltère. Plus la horde est serrée, plus il cogne fort.",
+    style: 'Corps à corps',
+    stats: [
+      { n: 'PV', lv: 4, v: '120' },
+      { n: 'Vitesse', lv: 2, v: '0,9' },
+      { n: 'Dégâts', lv: 3, v: '10' },
+      { n: 'Zone', lv: 3, v: '2,5 u' },
+      { n: 'Cadence', lv: 2, v: '1,6 s' },
+    ],
+    weapon: { n: 'Haltère Ego', d: "Il frappe le sol : une onde de choc autour de lui touche et repousse tous les zombies. Ses fragments de code la transforment." },
+    passive: { n: 'Gonflette', d: "Chaque zombie touché donne +2 % de zone et +1 % de dégâts, jusqu'à 25 cumuls. Ils retombent après 3 s sans toucher." } },
+  { id: 'maya', n: 'Maya', r: 3, sprite: 'fetard', lock: 'Survivre 5 minutes' },
+  { id: 'bounce', n: 'Mister Bounce', r: 2, sprite: 'livreur', lock: 'Tuer 300 zombies en une partie' },
+  { id: 'markico', n: 'Markico', r: 4, sprite: 'videur', lock: 'Toucher 15 zombies avec une seule frappe' },
 ];
 
 /** Animation de frappe de Steven : 9 images, l'impact (onde) tombe sur l'image 3. Durée max 0,64 s (14 i/s). */

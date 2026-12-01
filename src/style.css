@@ -148,4 +148,93 @@ img.px{image-rendering:pixelated}
  .hack .fs{width:52px;height:52px}.hack .fs svg{width:24px;height:24px}
  .finfo{min-height:0;padding:6px 10px}.finfo p,.fres{font-size:16px}
 }
+/* ====== Écrans hors partie (titre, menu, sélection, options, comment jouer) ====== */
+#ovt:empty,#ovs:empty,#ovn:empty{display:none}
+#ov[data-screen]{background:linear-gradient(#0b0712cc,#0b0712f2)}
+/* Barre d'actions (Retour, Incarner…) toujours visible en bas, même quand l'écran défile. */
+#ov[data-screen] #ovb{position:sticky;bottom:calc(-1 * max(12px,env(safe-area-inset-bottom)));z-index:2;display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:0 -12px;padding:14px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(#0b071200,#0b0712 35%)}
+#ov[data-screen] #ovb .btn{min-width:150px}
+#ov[data-screen] #ovb:empty{display:none}
+#ov[data-screen] #cards{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+/* Logo : deux mots empilés, séparation rouge/cyan qui saute par moments. */
+.logo{display:flex;flex-direction:column;align-items:center;line-height:.9;font:700 clamp(40px,9vw,64px) Silkscreen,monospace;letter-spacing:2px}
+.logo.big{font-size:clamp(54px,15vw,120px);margin-top:4vh}
+.logo span{position:relative;color:var(--ink);text-shadow:-4px 0 var(--mag),4px 0 var(--cy)}
+.logo span:last-child{color:var(--yl)}
+.logo span::after{content:attr(data-t);position:absolute;inset:0;color:var(--cy);clip-path:inset(40% 0 45% 0);transform:translateX(6px);opacity:0;animation:glitch 3.2s steps(1) infinite}
+.logo span:last-child::after{animation-delay:1.3s;color:var(--mag)}
+@keyframes glitch{0%,88%,100%{opacity:0}90%{opacity:1;transform:translateX(8px)}93%{opacity:1;transform:translateX(-6px);clip-path:inset(10% 0 70% 0)}96%{opacity:0}}
+.tagline{max-width:34ch;margin:8px auto 0;font-size:22px;color:#c9bfe0}
+.press{margin-top:6vh;background:none;border:0;color:var(--ink);font:700 18px Silkscreen,monospace;letter-spacing:2px;cursor:pointer;animation:blink 1.1s steps(2) infinite;min-height:48px;padding:0 16px}
+.press:focus-visible,.press.gp-focus{outline:3px solid var(--yl);outline-offset:4px}
+@keyframes blink{50%{opacity:.25}}
+.ver{margin:10px 0 0;font:700 11px Silkscreen,monospace;opacity:.45}
+.hint{max-width:46ch;margin:4px auto 0;font-size:18px;color:#a99fc4}
+/* Menu principal : grosses entrées verticales. */
+.mnav{display:flex;flex-direction:column;gap:12px;width:min(380px,100%);margin-top:10px}
+.mbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 18px;background:var(--pan);color:var(--ink);border:3px solid #000;border-radius:10px;box-shadow:0 0 0 2px var(--pan2),inset 0 -5px 0 #0006;font:inherit;cursor:pointer;text-align:left;transition:transform .1s}
+.mbtn strong{font:700 20px Silkscreen,monospace}.mbtn span{font-size:18px;color:#a99fc4}
+.mbtn.p{background:var(--mag);box-shadow:0 0 0 2px #ff8fc0,inset 0 -5px 0 #0005,0 0 24px #ff2e8866}.mbtn.p span{color:#2a0a18}
+.mbtn.dim{opacity:.75}
+.mbtn:hover,.mbtn:focus-visible,.mbtn.gp-focus{transform:translateX(6px);outline:3px solid var(--yl);outline-offset:3px}
+.stitle{margin:0;font:700 clamp(22px,4vw,32px) Silkscreen,monospace;text-shadow:-2px 0 var(--mag),2px 0 var(--cy)}
+/* Sélection : galerie à gauche, fiche à droite ; empilées sur téléphone. */
+#ov[data-screen=select] .panel{width:min(1100px,100%)}
+.sel{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;width:100%;text-align:left;align-items:start}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gcard{--rc:#b8b8c8;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 6px 10px;background:var(--pan);border:3px solid var(--pan2);border-radius:10px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 0 0 3px #000}
+.gcard img{width:84px;height:84px;object-fit:contain}.gcard strong{font:700 13px Silkscreen,monospace}
+.gcard .gr{position:absolute;top:-3px;left:-3px;padding:2px 8px;background:var(--rc);color:#0b0712;font:700 9px Silkscreen,monospace;border-radius:8px 0 8px 0}
+.gcard.sel{border-color:var(--rc);box-shadow:0 0 0 3px #000,0 0 0 6px var(--yl),0 0 24px color-mix(in srgb,var(--rc) 50%,transparent)}
+.gcard.locked img{opacity:.55}.gcard.locked strong{color:#8f86a8}
+.gcard:focus-visible,.gcard.gp-focus{outline:3px solid var(--cy);outline-offset:3px}
+.sheet{--rc:#b8b8c8;display:flex;flex-direction:column;gap:12px;padding:18px 20px;background:var(--pan);border:3px solid var(--rc);border-radius:12px;box-shadow:0 0 0 3px #000,0 0 30px color-mix(in srgb,var(--rc) 25%,transparent)}
+.shead{display:flex;gap:18px;align-items:center}
+.spic{flex:none;width:156px;height:156px;display:grid;place-items:center;background:radial-gradient(circle at 50% 70%,#2a2140,#0b0712);border:3px solid #000;border-radius:10px;overflow:hidden}
+.spic img{width:132px;height:132px;object-fit:contain}
+/* Aperçu animé : planche d'attente de Steven (4 images de 48 px, ligne « face »), agrandie ×3. */
+.anim.steven{--z:3;width:calc(48px * var(--z));height:calc(48px * var(--z));background:0 0/calc(192px * var(--z)) auto no-repeat;image-rendering:pixelated;animation:idle .8s steps(4) infinite}
+@keyframes idle{to{background-position-x:calc(-192px * var(--z))}}
+.sid{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.srar{padding:2px 8px;background:var(--rc);color:#0b0712;font:700 10px Silkscreen,monospace;border-radius:4px}
+.sname{margin:0;font:700 clamp(24px,4vw,34px) Silkscreen,monospace;text-shadow:-2px 0 var(--mag),2px 0 var(--cy)}
+.snick{margin:0;font-size:24px;color:var(--yl)}
+.stag{font:700 10px Silkscreen,monospace;color:var(--cy);border:2px solid var(--cy);border-radius:4px;padding:2px 6px}
+.spitch{margin:0;font-size:21px;color:#d9d0ee}
+.sstats{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items:center}
+.sstats dt{font:700 11px Silkscreen,monospace;color:#a99fc4}
+.sstats dd{margin:0;display:flex;align-items:center;gap:10px}.sstats b{font:400 20px VT323,monospace;color:var(--ink)}
+.bar{display:flex;gap:3px}.bar i{width:26px;height:12px;background:#0b0712;border:2px solid #000;box-shadow:0 0 0 1px #4a3f66}.bar i.on{background:linear-gradient(var(--yl),#e0a92a)}
+.sblock{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;background:#0b071299;border:2px solid var(--pan2);border-radius:8px}
+.sblock .si{flex:none;width:48px;height:48px;display:grid;place-items:center;background:#0b0712;border:2px solid var(--pan2);border-radius:6px}.sblock .si svg,.sblock .si img{width:36px;height:36px}
+.sblock .sk{display:block;font:700 9px Silkscreen,monospace;color:var(--cy);letter-spacing:1px}.sblock strong{font:700 15px Silkscreen,monospace}.sblock p{margin:2px 0 0;font-size:19px;color:#d9d0ee}
+.slock{padding:18px;border:3px dashed #4a3f66;border-radius:10px;text-align:center;font-size:22px;color:#c9bfe0}
+/* Comment jouer : cartes d'astuces. */
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:900px;text-align:left}
+.tip{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--pan);border:3px solid var(--pan2);border-radius:10px}
+.tip .ti{flex:none;width:44px;height:44px;display:grid;place-items:center;background:#0b0712;border-radius:6px}.tip .ti svg,.tip .ti img{width:32px;height:32px}
+.tip strong{font:700 14px Silkscreen,monospace}.tip p{margin:4px 0 0;font-size:19px;color:#d9d0ee}
+#ov[data-screen=options] .sets{flex-direction:column;align-items:stretch;width:min(380px,100%)}
+@media(max-width:700px){
+ .sel{grid-template-columns:1fr}
+ .gal{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .gcard{padding:18px 2px 6px}.gcard img{width:52px;height:52px}.gcard strong{font-size:9px}.gcard .gr{font-size:7px;padding:1px 5px}
+ .spic{width:104px;height:104px}.anim.steven{--z:2}.spic img{width:88px;height:88px}
+ .sheet{padding:14px}.spitch{font-size:18px}.sblock p{font-size:17px}
+ .bar i{width:18px}
+ .how{grid-template-columns:1fr}
+}
+/* Paysage téléphone : tout doit tenir dans 390 px de haut. */
+@media(max-height:500px) and (orientation:landscape){
+ .logo.big{font-size:56px;margin-top:0}.press{margin-top:10px}
+ .mnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(640px,100%);gap:8px}.mbtn{min-height:52px;padding:6px 12px}
+ #ov[data-screen=main] .hint{display:none}
+ .sel{grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px}
+ .gcard{padding:16px 2px 4px}.gcard img{width:44px;height:44px}
+ .sheet{gap:6px;padding:10px 14px}.shead{gap:10px}.spic{width:80px;height:80px}.anim.steven{--z:1.6}
+ .spitch{display:none}.sstats{gap:2px 10px}.sblock{padding:6px 10px}.sblock p{font-size:15px}.sblock .si{width:36px;height:36px}
+ .stitle{font-size:18px}
+ .how{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tip p{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.logo span::after,.press,.anim.steven{animation:none}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}

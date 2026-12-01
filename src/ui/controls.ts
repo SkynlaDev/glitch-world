@@ -7,6 +7,8 @@ export function bindControls() {
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys.add(k);
+    // Menus : Échap revient à l'écran précédent (bouton marqué data-back).
+    if (G?.state === 'menu' && k === 'escape') { document.querySelector<HTMLElement>('#ovb [data-back]')?.click(); return }
     // Atelier du hacker : Échap ou Entrée le referment (bouton Terminer).
     if (G?.state === 'hack' && (k === 'escape' || k === 'enter')) { ($('ovb').firstElementChild as HTMLElement | null)?.click(); return }
     if (k === 'escape' || k === 'p') togglePause();

@@ -118,6 +118,9 @@ La frappe a sa chaîne (5 emplacements). Les **déclencheurs** ne sont plus des 
 - **Déblocage** : la première élite tuée après 3:00, puis après 6:00, lâche une **cartouche** (puce violette `</>`) au lieu d'un coffre. La ramasser propose 2 déclencheurs pas encore pris ; 2 déclencheurs max par partie.
 - **Atelier** : une ligne par chaîne (« Frappe → », puis chaque déclencheur), « ??? → » dit quand gagner le suivant. HUD : une mini-chaîne par déclencheur sous l'arme.
 
+## Menus (v0.4)
+Écran titre (logo qui bugue, « Appuie pour commencer », n'importe quelle touche ou un clic) → menu principal (Jouer, Comment jouer, Options, Mode test) → **sélection du personnage** : galerie à gauche (rareté, silhouette pour les verrouillés), fiche à droite (portrait animé, surnom, style de jeu, accroche, 5 stats en barres avec leur valeur, arme et passif ; condition de déblocage pour un verrouillé). Barre d'actions collée en bas (Retour, Incarner). Échap ou B (manette) revient en arrière. « Écran titre » dans la pause ramène au menu principal. Code : `src/ui/menus.ts` ; données des héros : `HEROES` dans `src/data/game-data.ts`.
+
 ## Mode test
 Bouton « Mode test » à l'écran titre (ou `__start(true)` dans la console). Pour essayer les combinaisons de fragments :
 - Hackintosh est là dès le départ et ne part jamais ; si on s'éloigne à plus de 14 u, il réapparaît à 7 u.

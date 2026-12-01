@@ -7,14 +7,17 @@ import { FRAG, FRAG_IDS, SLOTS } from '../data/fragments';
 import { WAVE_IDS, WAVE_STYLES } from '../data/wave-styles';
 import { describeChains, fragAt as at, openOf, swapFrag, type FragPos as Pos, type FragPos } from '../game/chain';
 import { makeCards } from '../game/cards';
+import { mainMenu } from './menus';
 import { spawnChroma } from '../game/world';
 import { G, bv, hooks, newGame, settings, wCrit, wCritD, wDelay, wDmg, wZone, type Card } from '../game/state';
 import { SPR, sil } from '../render/sprites';
 
 export const $ = (id: string) => document.getElementById(id)!;
 
-type Btn = [label: string, fn: () => void, primary?: boolean];
-function overlay(t: string, s: string, btns: Btn[], note = '') {
+export type Btn = [label: string, fn: () => void, primary?: boolean];
+export function overlay(t: string, s: string, btns: Btn[], note = '') {
+  // Un écran de partie (titre non vide) reprend la mise en page par défaut ; les menus posent la leur avant.
+  if (t) delete $('ov').dataset.screen;
   $('ovt').textContent = t; $('ovs').textContent = s; $('ovn').textContent = note;
   const b = $('ovb');
   b.innerHTML = '';
@@ -25,7 +28,7 @@ function overlay(t: string, s: string, btns: Btn[], note = '') {
   }
   $('ov').classList.remove('hide');
 }
-export const hideOv = () => { $('ov').classList.add('hide'); $('cards').innerHTML = ''; $('cards').classList.remove('menu') };
+export const hideOv = () => { delete $('ov').dataset.screen; $('ov').classList.add('hide'); $('cards').innerHTML = ''; $('cards').classList.remove('menu') };
 const resume = () => { hideOv(); G.state = 'play' };
 
 export function showCards(list: Card[], t: string, s: string, reroll: boolean) {
@@ -80,7 +83,7 @@ function buildList() {
 }
 
 /** Réglages en interrupteurs (son, chiffres de dégâts) : séparés des actions, ils ne ferment pas la pause. */
-function settingsRow(redraw: () => void) {
+export function settingsRow(redraw: () => void) {
   const row = document.createElement('div');
   row.className = 'sets';
   const tog = (label: string, on: boolean, fn: () => void) => {
@@ -217,48 +220,11 @@ export function endRun(win: boolean) {
   overlay(win ? 'Victoire !' : 'Game over', `${win ? (MODE.boss ? 'DJ Overflow est tombé. ' : 'Tu as tenu 10 minutes. ') : ''}${mmss(G.t)} · niveau ${G.lvl} · ${G.kills} ennemis tués`, btns, lv ? `Niveaux gagnés à : ${lv}` : '');
 }
 
-let selHero = 'steven';
-export function menu() {
-  newGame();
-  G.state = 'menu';
-  $('hud').classList.add('hide'); $('bb').classList.add('hide');
-  const box = $('cards');
-  box.innerHTML = '';
-  box.classList.add('menu');
-  const img = (h: (typeof HEROES)[number]) => (h.on ? h.portrait ?? SPR[h.sprite].c.toDataURL() : sil(h.sprite));
-  const roster = document.createElement('div');
-  roster.className = 'roster';
-  for (const h of HEROES) {
-    const b = document.createElement('button');
-    b.className = 'hero' + (h.id === selHero ? ' sel' : '');
-    b.style.setProperty('--rc', RAR[h.r].c);
-    b.innerHTML = `<img class="px" alt="" src="${img(h)}"><strong></strong><span></span>`;
-    b.querySelector('strong')!.textContent = h.on ? h.n.split(' ')[0] : '???';
-    b.querySelector('span')!.textContent = h.on ? RAR[h.r].n : 'Pas encore synchronisé';
-    b.onclick = () => { selHero = h.id; menu() };
-    roster.append(b);
-  }
-  box.append(roster);
-  const h = HEROES.find((x) => x.id === selHero)!, f = document.createElement('div');
-  f.className = 'fiche';
-  f.innerHTML = `<img class="px" alt="" src="${img(h)}"><div><h3></h3><dl></dl></div>`;
-  f.querySelector('h3')!.textContent = h.on ? h.n : `${h.n} · verrouillé`;
-  const dl = f.querySelector('dl')!;
-  const row = (a: string, b: string | number) => {
-    const t = document.createElement('dt'); t.textContent = a;
-    const d = document.createElement('dd'); d.textContent = String(b);
-    dl.append(t, d);
-  };
-  row('Rareté', RAR[h.r].n);
-  if (h.on) { row('PV', h.hp!); row('Vitesse', h.spd!); row('Arme', h.arme!); row('Passif', h.pas!) }
-  else row('Déblocage', h.lock!);
-  box.append(f);
-  overlay('GlitchWorld', MODE.boss ? "Choisis ton avatar. La rue des boîtes de nuit t'attend : survis 10 minutes et bats DJ Overflow." : "Choisis ton avatar. La rue des boîtes de nuit grouille de zombies : tiens 10 minutes.", h.on ? [['Incarner', () => start(), true], ['Mode test', () => start(true)]] : [],
-    controlsHint());
-}
+/** Retour au menu principal (depuis la pause ou la fin de partie). */
+export function menu() { mainMenu() }
 
 /** Aide aux contrôles de l'appareil utilisé : manette branchée, écran tactile, ou clavier. */
-function controlsHint(): string {
+export function controlsHint(): string {
   if (navigator.getGamepads?.().some(Boolean)) return 'Manette : stick ou croix pour bouger et choisir, A pour valider, B pour revenir, Start pour la pause.';
   if (matchMedia('(pointer: coarse)').matches) return "Pose le pouce n'importe où et glisse pour bouger. Steven frappe tout seul. Bouton II pour la pause.";
   return 'ZQSD, WASD ou flèches pour bouger : Steven frappe tout seul. 1 2 3 pour les cartes, Échap ou P pour la pause.';

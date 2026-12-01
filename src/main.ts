@@ -10,7 +10,8 @@ import { draw, drawMenuBg } from './render/draw';
 import { bindControls } from './ui/controls';
 import { bindGamepad, pollGamepad } from './ui/gamepad';
 import { hud } from './ui/hud';
-import { menu, showHack, start } from './ui/screens';
+import { showHack, start } from './ui/screens';
+import { title } from './ui/menus';
 
 bindControls();
 bindGamepad();
@@ -33,7 +34,7 @@ function frame(now: number) {
   }
   requestAnimationFrame(frame);
 }
-menu();
+title();
 requestAnimationFrame(frame);
 
 // Points d'entrée pour les tests dans le navigateur.

@@ -124,4 +124,6 @@ export function pollGamepad(dt: number) {
 
   if (pressed(BTN.A) && focused) { const el = focused; setFocus(null); el.click(); vibrate(pad, 40, 0, 0.3) }
   if (pressed(BTN.B) && G?.state === 'pause') togglePause();
+  // Menus : B revient à l'écran précédent.
+  if (pressed(BTN.B) && G?.state === 'menu') { setFocus(null); document.querySelector<HTMLElement>('#ovb [data-back]')?.click() }
 }
